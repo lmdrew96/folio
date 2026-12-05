@@ -375,23 +375,29 @@ export function BlockNoteEditor({ documentId }: { documentId: Id<"documents"> })
           return exportBlockNote(toTipTapDoc(blocks), editor.blocksToHTMLLossy(), meta?.title || "Untitled", format);
         }}
       />
-      {/* A column, so the sheet (flex-1) reaches the bottom of the view even
-          when the text is short, and grows with it when it's long. The outline
-          rail sits beside it on wider screens, above it on a phone. */}
-      <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto pt-6 sm:pt-10 md:flex-row md:px-6">
-        {outlineOpen && <OutlineRail headings={headings} onJump={jumpTo} />}
-        <div
-          className="folio-paper mx-auto mb-6 w-full max-w-3xl flex-1 cursor-text sm:mb-10"
-          style={{ "--folio-prose-font": fontCssValue(meta?.fontFamily) } as React.CSSProperties}
-          onMouseDown={focusEndOnBlankPaper}
-        >
-          <BlockNoteView
-            editor={editor}
-            theme={resolvedTheme === "dark" ? "dark" : "light"}
-            formattingToolbar={false}
+      {/* The outer div only scrolls. The inner one is at least a view tall and
+          grows with the text, so the sheet (flex-1) reaches the bottom of the
+          view when the text is short and grows with it when it's long. (Laying
+          out the scroller itself as a row capped the sheet at one view's height:
+          a row stretches its items to the scroller's height, not the text's.)
+          The outline rail sits beside the sheet on wider screens, above it on a
+          phone. */}
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="flex min-h-full flex-col gap-6 pt-6 sm:pt-10 md:flex-row md:px-6">
+          {outlineOpen && <OutlineRail headings={headings} onJump={jumpTo} />}
+          <div
+            className="folio-paper mx-auto mb-6 w-full max-w-3xl flex-1 cursor-text sm:mb-10"
+            style={{ "--folio-prose-font": fontCssValue(meta?.fontFamily) } as React.CSSProperties}
+            onMouseDown={focusEndOnBlankPaper}
           >
-            <FolioFormattingToolbar />
-          </BlockNoteView>
+            <BlockNoteView
+              editor={editor}
+              theme={resolvedTheme === "dark" ? "dark" : "light"}
+              formattingToolbar={false}
+            >
+              <FolioFormattingToolbar />
+            </BlockNoteView>
+          </div>
         </div>
       </div>
       {/* A quiet pill when edits aren't reaching the server. */}

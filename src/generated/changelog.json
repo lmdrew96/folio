@@ -1,6 +1,11 @@
 [
   {
-    "hash": "b10fb40",
+    "hash": "7758fb0",
+    "date": "2026-12-05",
+    "subject": "v0.75.2: keep the page sheet behind long documents"
+  },
+  {
+    "hash": "723b4a2",
     "date": "2026-11-22",
     "subject": "v0.75.1: drop the GitHub source link from What's New"
   },
@@ -43,10 +48,5 @@
     "hash": "95b8340",
     "date": "2026-11-22",
     "subject": "v0.71.1: serve the Cloudflare Worker on cf.folio.adhdesigns.dev"
-  },
-  {
-    "hash": "b52615b",
-    "date": "2026-11-22",
-    "subject": "v0.71.0: prepare Folio to run on Cloudflare Workers"
   }
 ]
