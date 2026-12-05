@@ -36,6 +36,7 @@ import {
   type BlockAttribution,
 } from "@/blocknote/extensions";
 import { countWords, EditorToolbar, OutlineRail, type OutlineHeading } from "./EditorToolbar";
+import { SheetTitle } from "./DocTitle";
 
 /** Where BlockNote keeps the document inside its Y.Doc. */
 const FRAGMENT = "blocknote";
@@ -390,6 +391,14 @@ export function BlockNoteEditor({ documentId }: { documentId: Id<"documents"> })
             style={{ "--folio-prose-font": fontCssValue(meta?.fontFamily) } as React.CSSProperties}
             onMouseDown={focusEndOnBlankPaper}
           >
+            <SheetTitle
+              documentId={documentId}
+              onEnter={() => {
+                const first = editor.document[0];
+                if (first) editor.setTextCursorPosition(first, "start");
+                editor.focus();
+              }}
+            />
             <BlockNoteView
               editor={editor}
               theme={resolvedTheme === "dark" ? "dark" : "light"}

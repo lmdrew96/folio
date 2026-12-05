@@ -1,6 +1,11 @@
 [
   {
-    "hash": "f0ec616",
+    "hash": "fab43df",
+    "date": "2026-12-05",
+    "subject": "v0.76.0: set the document title on the page"
+  },
+  {
+    "hash": "5b451f0",
     "date": "2026-12-05",
     "subject": "v0.75.3: stop ESLint from linting Cloudflare build output"
   },
@@ -43,10 +48,5 @@
     "hash": "5842df2",
     "date": "2026-11-22",
     "subject": "v0.71.3: fix the Convex URL so Folio connects on Cloudflare"
-  },
-  {
-    "hash": "be89600",
-    "date": "2026-11-22",
-    "subject": "v0.71.2: move folio.adhdesigns.dev to the Cloudflare Worker"
   }
 ]
