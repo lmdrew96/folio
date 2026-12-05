@@ -1,6 +1,11 @@
 [
   {
-    "hash": "7758fb0",
+    "hash": "f0ec616",
+    "date": "2026-12-05",
+    "subject": "v0.75.3: stop ESLint from linting Cloudflare build output"
+  },
+  {
+    "hash": "cdcde05",
     "date": "2026-12-05",
     "subject": "v0.75.2: keep the page sheet behind long documents"
   },
@@ -43,10 +48,5 @@
     "hash": "be89600",
     "date": "2026-11-22",
     "subject": "v0.71.2: move folio.adhdesigns.dev to the Cloudflare Worker"
-  },
-  {
-    "hash": "95b8340",
-    "date": "2026-11-22",
-    "subject": "v0.71.1: serve the Cloudflare Worker on cf.folio.adhdesigns.dev"
   }
 ]

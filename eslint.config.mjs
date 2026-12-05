@@ -14,6 +14,9 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Convex-generated code — never hand-edited, don't lint it.
     "convex/_generated/**",
+    // OpenNext / Wrangler build output for Cloudflare — generated, not ours.
+    ".open-next/**",
+    ".wrangler/**",
   ]),
 ]);
 
