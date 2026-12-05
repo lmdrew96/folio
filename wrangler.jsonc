@@ -8,7 +8,11 @@
   // esbuild's __name wrappers break it in the browser without this.
   "keep_names": false,
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
-  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "folio" }],
+  "services": [
+    { "binding": "WORKER_SELF_REFERENCE", "service": "folio" },
+    // Folio's Cloudflare backend (workers/folio-api), replacing Convex.
+    { "binding": "FOLIO_API", "service": "folio-api" }
+  ],
   "observability": { "enabled": true },
   // Every route must be declared here, not only in the dashboard: deploys
   // drop undeclared ones. Clerk production keys only work on this domain

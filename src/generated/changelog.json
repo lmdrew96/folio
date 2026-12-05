@@ -1,6 +1,11 @@
 [
   {
-    "hash": "f71b7d6",
+    "hash": "3b35148",
+    "date": "2026-12-05",
+    "subject": "v0.77.2: bind the Folio app to folio-api"
+  },
+  {
+    "hash": "4b09e88",
     "date": "2026-12-05",
     "subject": "v0.77.1: point folio-api at its real D1 database"
   },
@@ -43,10 +48,5 @@
     "hash": "e451086",
     "date": "2026-11-22",
     "subject": "v0.74.0: folder chips beside search on the desk"
-  },
-  {
-    "hash": "a1d3296",
-    "date": "2026-11-22",
-    "subject": "v0.73.0: always-visible formatting toolbar and live word count"
   }
 ]
