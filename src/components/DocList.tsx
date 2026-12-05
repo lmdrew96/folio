@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useMutation, useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { relativeTime } from "@/lib/time";
@@ -13,6 +12,7 @@ import { FolderDot, FolderSidebar, type DeskView } from "./FolderSidebar";
 import { MoveToFolder } from "./MoveToFolder";
 import { ancestry, childrenMap, subtreeIds, type Folder, type FolderSort } from "@/lib/folders";
 import { dragSource, useFilingDrop } from "@/lib/dragFiling";
+import { useFolioMutation, useFolioQuery } from "@/lib/folioData";
 
 const UNDO_MS = 8000;
 
@@ -96,7 +96,7 @@ function DeleteControl({
   title: string;
   onDeleted: (documentId: Id<"documents">, title: string) => void;
 }) {
-  const remove = useMutation(api.documents.remove);
+  const remove = useFolioMutation(api.documents.remove);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -273,9 +273,9 @@ function SubfolderTile({
 }
 
 export function DocList() {
-  const docs = useQuery(api.documents.list);
-  const folderRows = useQuery(api.folders.list);
-  const restore = useMutation(api.documents.restore);
+  const docs = useFolioQuery(api.documents.list);
+  const folderRows = useFolioQuery(api.folders.list);
+  const restore = useFolioMutation(api.documents.restore);
   const [query, setQuery] = useState("");
   // DocList only mounts client-side (inside <Authenticated>), so reading
   // storage in the initializer can't cause a hydration mismatch.

@@ -25,5 +25,30 @@
     "NEXT_PUBLIC_CONVEX_URL": "https://utmost-jackal-339.convex.cloud",
     "NEXT_PUBLIC_CONVEX_SITE_URL": "https://utmost-jackal-339.convex.site",
     "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY": "pk_live_Y2xlcmsuZm9saW8uYWRoZGVzaWducy5kZXYk"
+  },
+  "env": {
+    // folio-preview on preview.folio.adhdesigns.dev: the app with
+    // NEXT_PUBLIC_FOLIO_BACKEND=cloudflare, so document lists, folders,
+    // sharing and keys come from folio-api-preview's own D1 instead of Convex
+    // (document text still comes from production Convex until CF 3/5). Never
+    // deployed by the git connection; build and deploy it with
+    // scripts/deploy-preview.sh. Bindings and vars aren't inherited, so all
+    // are repeated. Needs its own CLERK_SECRET_KEY secret (and the Cleo ones
+    // for Cleo to answer).
+    "preview": {
+      "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+      "services": [
+        { "binding": "WORKER_SELF_REFERENCE", "service": "folio-preview" },
+        { "binding": "FOLIO_API", "service": "folio-api-preview" }
+      ],
+      "routes": [{ "pattern": "preview.folio.adhdesigns.dev", "custom_domain": true }],
+      "workers_dev": false,
+      "vars": {
+        "NEXT_PUBLIC_CONVEX_URL": "https://utmost-jackal-339.convex.cloud",
+        "NEXT_PUBLIC_CONVEX_SITE_URL": "https://utmost-jackal-339.convex.site",
+        "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY": "pk_live_Y2xlcmsuZm9saW8uYWRoZGVzaWducy5kZXYk",
+        "NEXT_PUBLIC_FOLIO_BACKEND": "cloudflare"
+      }
+    }
   }
 }

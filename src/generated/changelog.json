@@ -1,6 +1,11 @@
 [
   {
-    "hash": "ba0367c",
+    "hash": "e282510",
+    "date": "2026-12-05",
+    "subject": "v0.79.0: run Folio's desk on folio-api behind a flag, with a preview deploy"
+  },
+  {
+    "hash": "b0455fc",
     "date": "2026-12-05",
     "subject": "v0.78.0: port Folio's cross-document data to D1 on folio-api"
   },
@@ -43,10 +48,5 @@
     "hash": "723b4a2",
     "date": "2026-11-22",
     "subject": "v0.75.1: drop the GitHub source link from What's New"
-  },
-  {
-    "hash": "06a826c",
-    "date": "2026-11-22",
-    "subject": "v0.75.0: remove the TipTap and SuperDoc editors"
   }
 ]

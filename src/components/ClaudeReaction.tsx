@@ -8,6 +8,7 @@ import type { Id } from "@convex/_generated/dataModel";
 import { Markdown } from "@/components/Markdown";
 import { folioClaudeLabel } from "@/lib/identity";
 import { relativeTime } from "@/lib/time";
+import { useFolioMutation, useFolioQuery, useUploadApplicationImage } from "@/lib/folioData";
 
 /** Who a shared thread turn reads as: Cleo, "You" (the viewer), or another
  *  collaborator by their denormalized display name. */
@@ -263,10 +264,10 @@ function ApplicationStrip({
   checking: boolean;
   onCheck: () => void;
 }) {
-  const app = useQuery(api.documents.application, { documentId });
-  const uploadUrl = useMutation(api.documents.applicationUploadUrl);
-  const save = useMutation(api.documents.setApplication);
-  const clear = useMutation(api.documents.clearApplication);
+  const app = useFolioQuery(api.documents.application, { documentId });
+  const uploadImage = useUploadApplicationImage(documentId);
+  const save = useFolioMutation(api.documents.setApplication);
+  const clear = useFolioMutation(api.documents.clearApplication);
 
   const [editing, setEditing] = useState(false);
   const [prompt, setPrompt] = useState("");
@@ -325,15 +326,7 @@ function ApplicationStrip({
     setProblem(null);
     try {
       let imageId: Id<"_storage"> | null | undefined = dropSaved ? null : undefined;
-      if (image) {
-        const res = await fetch(await uploadUrl(), {
-          method: "POST",
-          headers: { "Content-Type": image.type },
-          body: image,
-        });
-        if (!res.ok) throw new Error(`Upload failed (${res.status})`);
-        imageId = ((await res.json()) as { storageId: Id<"_storage"> }).storageId;
-      }
+      if (image) imageId = await uploadImage(image);
       await save({ documentId, prompt, wordLimit, imageId });
       setEditing(false);
       onCheck();

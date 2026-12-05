@@ -7,6 +7,7 @@ import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { folioClaudeLabel } from "@/lib/identity";
 import { useKeepInViewport } from "@/lib/useKeepInViewport";
+import { ON_CLOUDFLARE } from "@/lib/folioData";
 
 const MAX_SOURCES = 10;
 
@@ -57,6 +58,9 @@ export function ReviewSheetButton({
   }, [open, working]);
 
   if (docs.length === 0) return null;
+  // Review sheets are written into Convex until CF 4/5, so on the Cloudflare
+  // preview the new document would never show up in its list.
+  if (ON_CLOUDFLARE) return null;
 
   const toggleOpen = () => {
     if (!open) {

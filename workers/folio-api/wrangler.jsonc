@@ -29,5 +29,31 @@
   "vars": {
     "CLERK_ISSUER": "https://clerk.folio.adhdesigns.dev",
     "AUTHORIZED_PARTIES": "https://folio.adhdesigns.dev"
+  },
+  "env": {
+    // folio-api-preview: the backend for preview.folio.adhdesigns.dev, with
+    // its own database and bucket (seeded from a Convex export by
+    // scripts/convex-to-cloudflare.mjs), so nothing on the preview touches
+    // production data. Bindings and vars aren't inherited, so all are repeated.
+    // Deploy: pnpm api:deploy --env preview
+    "preview": {
+      "durable_objects": {
+        "bindings": [{ "name": "DOC_ROOM", "class_name": "DocRoom" }]
+      },
+      "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DocRoom"] }],
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "folio-db-preview",
+          "database_id": "bc38ef87-fd3b-47c9-b8db-250522146010",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "r2_buckets": [{ "binding": "FILES", "bucket_name": "folio-files-preview" }],
+      "vars": {
+        "CLERK_ISSUER": "https://clerk.folio.adhdesigns.dev",
+        "AUTHORIZED_PARTIES": "https://preview.folio.adhdesigns.dev"
+      }
+    }
   }
 }

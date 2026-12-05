@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useAction, useMutation, useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { relativeTime } from "@/lib/time";
+import { useFolioAction, useFolioMutation, useFolioQuery } from "@/lib/folioData";
 
 /** The MCP door lives on the deployment's HTTP-actions host (.convex.site),
  *  not the client API host (.convex.cloud). Trailing slashes trimmed — a stray
@@ -52,7 +52,7 @@ function KeyRow({
 }: {
   k: { _id: Id<"apiKeys">; label: string; last4: string; createdAt: number; lastUsedAt?: number };
 }) {
-  const revoke = useMutation(api.apiKeys.revoke);
+  const revoke = useFolioMutation(api.apiKeys.revoke);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -115,8 +115,8 @@ function KeyRow({
  * the AI's identity for "what changed since you last looked".
  */
 export function ConnectAIDialog({ onClose }: { onClose: () => void }) {
-  const keys = useQuery(api.apiKeys.list);
-  const create = useAction(api.apiKeys.create);
+  const keys = useFolioQuery(api.apiKeys.list);
+  const create = useFolioAction(api.apiKeys.create);
   const [label, setLabel] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

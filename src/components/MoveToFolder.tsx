@@ -1,12 +1,12 @@
 "use client";
 
-import { useMutation } from "convex/react";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { useDropdownMenu } from "@/lib/useDropdownMenu";
 import { useKeepInViewport } from "@/lib/useKeepInViewport";
 import { flattenTree, type Folder } from "@/lib/folders";
 import { FolderDot } from "./FolderSidebar";
+import { useFolioMutation } from "@/lib/folioData";
 
 /** A document card's "file this" control — owner-only, like delete. */
 export function MoveToFolder({
@@ -23,7 +23,7 @@ export function MoveToFolder({
   const { open, setOpen, close, rootRef, triggerRef, onTriggerKeyDown, onPanelKeyDown } =
     useDropdownMenu();
   const panelRef = useKeepInViewport<HTMLDivElement>(open);
-  const moveToFolder = useMutation(api.documents.moveToFolder);
+  const moveToFolder = useFolioMutation(api.documents.moveToFolder);
   const destinations = flattenTree(tree);
 
   const file = (target: Id<"folders"> | null) => {

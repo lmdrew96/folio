@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties, type DragEvent } from "react";
-import { useMutation } from "convex/react";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { folderColorVar, subtreeIds, type Folder } from "@/lib/folders";
+import { useFolioMutation } from "@/lib/folioData";
 
 /**
  * Drag-and-drop filing on the desk — a shortcut for the card and folder
@@ -136,8 +136,8 @@ export function canFile(
 /** Files a dropped item: `moveToFolder` for a document, `move` for a folder.
  *  Neither bumps a document's updatedAt, so "last edited" order holds. */
 export function useFile() {
-  const moveDoc = useMutation(api.documents.moveToFolder);
-  const moveFolder = useMutation(api.folders.move);
+  const moveDoc = useFolioMutation(api.documents.moveToFolder);
+  const moveFolder = useFolioMutation(api.folders.move);
   return (item: Dragged, target: Id<"folders"> | null) => {
     const done =
       item.kind === "doc"

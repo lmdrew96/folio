@@ -2,8 +2,9 @@
 
 import { useEffect } from "react";
 import { useUser } from "@clerk/nextjs";
-import { useConvexAuth, useMutation } from "convex/react";
+import { useConvexAuth } from "convex/react";
 import { api } from "@convex/_generated/api";
+import { useFolioMutation } from "@/lib/folioData";
 
 /**
  * Keeps Convex's `users` table in sync with Clerk on every sign-in — mirrors
@@ -16,7 +17,7 @@ import { api } from "@convex/_generated/api";
 export function UserSync() {
   const { isAuthenticated } = useConvexAuth();
   const { user } = useUser();
-  const upsertUser = useMutation(api.users.upsertUser);
+  const upsertUser = useFolioMutation(api.users.upsertUser);
 
   useEffect(() => {
     if (!isAuthenticated || !user) return;

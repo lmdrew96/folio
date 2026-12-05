@@ -37,6 +37,7 @@ import {
 } from "@/blocknote/extensions";
 import { countWords, EditorToolbar, OutlineRail, type OutlineHeading } from "./EditorToolbar";
 import { SheetTitle } from "./DocTitle";
+import { useFolioQuery } from "@/lib/folioData";
 
 /** Where BlockNote keeps the document inside its Y.Doc. */
 const FRAGMENT = "blocknote";
@@ -72,7 +73,7 @@ export function BlockNoteEditor({ documentId }: { documentId: Id<"documents"> })
   const convex = useConvex();
   const claimRoom = useMutation(api.ydoc.claimRoom);
   const reconcile = useMutation(api.blocks.reconcile);
-  const meta = useQuery(api.documents.get, { documentId });
+  const meta = useFolioQuery(api.documents.get, { documentId });
 
   const [ydoc] = useState(() => new Y.Doc());
   const [claimToken] = useState(() => crypto.randomUUID());

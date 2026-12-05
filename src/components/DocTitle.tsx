@@ -1,9 +1,9 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState } from "react";
-import { useMutation, useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
+import { useFolioMutation, useFolioQuery } from "@/lib/folioData";
 
 /**
  * A document title being edited: a local draft that follows the server title
@@ -12,8 +12,8 @@ import type { Id } from "@convex/_generated/dataModel";
  * they stay in step through the server rather than through each other.
  */
 const useTitleDraft = (documentId: Id<"documents">) => {
-  const doc = useQuery(api.documents.get, { documentId });
-  const rename = useMutation(api.documents.rename);
+  const doc = useFolioQuery(api.documents.get, { documentId });
+  const rename = useFolioMutation(api.documents.rename);
   const [draft, setDraft] = useState("");
   const [focused, setFocused] = useState(false);
   const [syncedTitle, setSyncedTitle] = useState<string | null>(null);

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useReducer, useRef, useState, type ReactNode } from "react";
-import { useMutation, useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import type { folioSchema } from "@/blocknote/schema";
@@ -9,6 +8,7 @@ import { useRovingToolbar } from "@/lib/useRovingToolbar";
 import { useKeepInViewport } from "@/lib/useKeepInViewport";
 import { EXPORT_FORMATS, type ExportFormat } from "@/lib/export";
 import { InputPopover } from "./InputPopover";
+import { useFolioMutation, useFolioQuery } from "@/lib/folioData";
 
 type FolioEditor = typeof folioSchema.BlockNoteEditor;
 type FolioBlock = typeof folioSchema.Block;
@@ -257,8 +257,8 @@ function WordReadout({
   wordCount: number;
   selectedWordCount: number;
 }) {
-  const doc = useQuery(api.documents.get, { documentId });
-  const setWordGoal = useMutation(api.documents.setWordGoal);
+  const doc = useFolioQuery(api.documents.get, { documentId });
+  const setWordGoal = useFolioMutation(api.documents.setWordGoal);
   const minutes = Math.max(1, Math.ceil(wordCount / WORDS_PER_MINUTE));
   const words =
     selectedWordCount > 0
