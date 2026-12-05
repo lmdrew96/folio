@@ -1,6 +1,11 @@
 [
   {
-    "hash": "2eb0e6e",
+    "hash": "ba0367c",
+    "date": "2026-12-05",
+    "subject": "v0.78.0: port Folio's cross-document data to D1 on folio-api"
+  },
+  {
+    "hash": "f559a52",
     "date": "2026-12-05",
     "subject": "v0.77.3: add the Convex to Cloudflare migration spec"
   },
@@ -43,10 +48,5 @@
     "hash": "06a826c",
     "date": "2026-11-22",
     "subject": "v0.75.0: remove the TipTap and SuperDoc editors"
-  },
-  {
-    "hash": "70caca2",
-    "date": "2026-11-22",
-    "subject": "v0.74.1: stop ydoc.head re-reading the whole Yjs log on every save"
   }
 ]

@@ -2,22 +2,44 @@
  * Owner or accepted-share access to a document, on D1: the port of
  * convex/access.ts `resolveAccessForUser`. Returns null for "not found" and
  * "found but no access" alike, so a caller never learns whether a document it
- * can't open exists.
+ * can't open exists. Soft-deleted documents count as not found.
  */
 export type Role = "owner" | "editor";
-export type Access = { documentId: string; ownerId: string; role: Role };
+
+/** A `documents` row as D1 returns it. */
+export type DocumentRow = {
+  id: string;
+  owner_id: string;
+  title: string;
+  created_at: number;
+  updated_at: number;
+  deleted_at: number | null;
+  folder_id: string | null;
+  font_family: string | null;
+  word_goal: number | null;
+  editor: string | null;
+  kind: string | null;
+  application_prompt: string | null;
+  application_word_limit: number | null;
+  application_image_key: string | null;
+  word_count: number;
+  last_edited_by: string | null;
+};
+
+export type Access = { doc: DocumentRow; role: Role };
+
+/** Any document row by id, deleted or not. Ownership checks are the caller's. */
+export const getDocument = (db: D1Database, documentId: string): Promise<DocumentRow | null> =>
+  db.prepare("SELECT * FROM documents WHERE id = ?").bind(documentId).first<DocumentRow>();
 
 export const resolveAccess = async (
   db: D1Database,
   documentId: string,
   userId: string,
 ): Promise<Access | null> => {
-  const doc = await db
-    .prepare("SELECT owner_id FROM documents WHERE id = ? AND deleted_at IS NULL")
-    .bind(documentId)
-    .first<{ owner_id: string }>();
-  if (!doc) return null;
-  if (doc.owner_id === userId) return { documentId, ownerId: doc.owner_id, role: "owner" };
+  const doc = await getDocument(db, documentId);
+  if (!doc || doc.deleted_at !== null) return null;
+  if (doc.owner_id === userId) return { doc, role: "owner" };
 
   // Any accepted row, not a unique one: the same person can hold two share
   // rows if they were invited at two emails before signing up.
@@ -27,5 +49,5 @@ export const resolveAccess = async (
     )
     .bind(documentId, userId)
     .first<{ ok: number }>();
-  return share ? { documentId, ownerId: doc.owner_id, role: "editor" } : null;
+  return share ? { doc, role: "editor" } : null;
 };

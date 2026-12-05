@@ -53,7 +53,7 @@ Some views read **across** documents: DocList, WeekRecap, `folio_whats_new`, `fo
 - D1 schema + migrations for users, folders, documents (metadata only), documentShares, friends, apiKeys. Keep Convex's indexes as SQL indexes (`by_owner`, `by_email`, `by_hash`, …).
 - HTTP routes replacing the queries/mutations in users.ts, folders.ts, friends.ts, apiKeys.ts, and the metadata half of documents.ts (title, font, wordGoal, folder, application, soft-delete).
 - Client: replace those `useQuery` calls with plain fetch plus a small cache (SWR or TanStack Query, Cody's pick). These lists don't need to be live. Refetch on focus and after your own mutation.
-- Application screenshot upload: presigned R2 PUT, replacing `generateUploadUrl`.
+- Application screenshot: uploaded and read **through `folio-api`** (signed-in `PUT`/`GET /documents/:id/application/image`, stored in R2), replacing `generateUploadUrl`. Changed from presigned R2 URLs (Nae, Dec 5): presigning needs a separate R2 API token as a Worker secret, and screenshots are small enough to proxy.
 
 ## Phase 3: `DocRoom` (live document data)
 - DO SQLite tables: `blocks` (same fields as today), `messages`, `visits`, `ydoc_updates` (+ compaction). **No `reactions` table**: Nae chose to drop it.

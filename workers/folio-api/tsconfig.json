@@ -10,5 +10,8 @@
     "skipLibCheck": true,
     "isolatedModules": true
   },
-  "include": ["worker-configuration.d.ts", "src/**/*.ts"]
+  "include": ["worker-configuration.d.ts", "src/**/*.ts"],
+  // Tests run in Node (see src/testing/fakes.ts) and are checked by
+  // tsconfig.test.json, so Worker code can't pick up Node APIs by accident.
+  "exclude": ["src/**/*.test.ts", "src/testing/**"]
 }

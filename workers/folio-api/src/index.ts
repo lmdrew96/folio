@@ -7,33 +7,45 @@ import {
   type AuthConfig,
 } from "./auth";
 import { MEMBER_HEADER, type Member } from "./docRoom";
+import { HttpError, json, type Ctx } from "./http";
+import { matchRoute } from "./routes";
 
 export { DocRoom } from "./docRoom";
 
 /**
  * folio-api: Folio's backend on Cloudflare (replacing Convex, see
- * docs/folio-convex-to-cloudflare-spec.md). Phase 1 is the skeleton:
- *   GET /health          → { ok: true }
- *   GET /whoami          → the signed-in user (Clerk bearer token)
- *   GET /rooms/:docId    → WebSocket to that document's DocRoom (echo for now)
+ * docs/folio-convex-to-cloudflare-spec.md).
+ *
+ *   GET  /health, GET /whoami
+ *   GET  /rooms/:docId                    WebSocket to the document's DocRoom
+ *   and the signed-in JSON routes in routes.ts (CF 2a).
  */
+
 export default {
   async fetch(request, env): Promise<Response> {
     const url = new URL(request.url);
     try {
-      if (url.pathname === "/health") return Response.json({ ok: true });
+      if (url.pathname === "/health") return json({ ok: true });
       if (url.pathname === "/whoami") return await whoami(request, env);
       const room = url.pathname.match(/^\/rooms\/([^/]+)$/);
       if (room) return await openRoom(request, env, decodeURIComponent(room[1]));
-      return new Response("Not found", { status: 404 });
+
+      const matched = matchRoute(request.method, url.pathname);
+      if (matched === null) return json({ error: "Not found" }, 404);
+      if (matched === "wrong-method") return json({ error: "Method not allowed" }, 405);
+      const userId = await requireUser(request, env);
+      if (!userId) return json({ error: "Not authenticated" }, 401);
+      const ctx: Ctx = { db: env.DB, files: env.FILES, userId };
+      return await matched.route.handler(ctx, request, matched.params);
     } catch (e) {
+      if (e instanceof HttpError) return json({ error: e.message }, e.status);
       console.error(`folio-api: ${request.method} ${url.pathname} failed`, e);
-      return new Response("Server error", { status: 500 });
+      return json({ error: "Server error" }, 500);
     }
   },
 
-  // Cron Triggers land here in phases 2–3 (global cleanup jobs). No schedules
-  // are configured yet, so this never runs.
+  // Cron Triggers land here in CF 3/5 (the deleted-document purge). No
+  // schedules are configured yet, so this never runs.
   async scheduled(): Promise<void> {},
 } satisfies ExportedHandler<Env>;
 
@@ -42,9 +54,7 @@ const authConfig = (env: Env): AuthConfig => ({
   authorizedParties: parseParties(env.AUTHORIZED_PARTIES),
 });
 
-const unauthorized = (): Response => new Response("Unauthorized", { status: 401 });
-
-/** The HTTP auth check every later route uses: the Clerk user id, or null. */
+/** The HTTP auth check: the Clerk user id from the bearer token, or null. */
 const requireUser = async (request: Request, env: Env): Promise<string | null> => {
   const token = bearerToken(request);
   return token ? verifyClerkToken(token, authConfig(env)) : null;
@@ -52,7 +62,7 @@ const requireUser = async (request: Request, env: Env): Promise<string | null> =
 
 const whoami = async (request: Request, env: Env): Promise<Response> => {
   const userId = await requireUser(request, env);
-  return userId ? Response.json({ userId }) : unauthorized();
+  return userId ? json({ userId }) : json({ error: "Not authenticated" }, 401);
 };
 
 const openRoom = async (request: Request, env: Env, documentId: string): Promise<Response> => {
@@ -60,9 +70,9 @@ const openRoom = async (request: Request, env: Env, documentId: string): Promise
     return new Response("Expected a WebSocket upgrade", { status: 426 });
   }
   const token = websocketToken(request);
-  if (!token) return unauthorized();
+  if (!token) return new Response("Unauthorized", { status: 401 });
   const userId = await verifyClerkToken(token, authConfig(env));
-  if (!userId) return unauthorized();
+  if (!userId) return new Response("Unauthorized", { status: 401 });
 
   const access = await resolveAccess(env.DB, documentId, userId);
   if (!access) return new Response("Not found", { status: 404 });

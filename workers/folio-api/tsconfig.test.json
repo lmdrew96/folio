@@ -1,0 +1,9 @@
+{
+  // The Node-run tests: Worker types for the code under test, plus Node's.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["./worker-configuration.d.ts", "node"]
+  },
+  "include": ["worker-configuration.d.ts", "src/**/*.ts"],
+  "exclude": []
+}

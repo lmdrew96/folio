@@ -1,6 +1,6 @@
 {
   "name": "folio",
-  "version": "0.77.3",
+  "version": "0.78.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -12,7 +12,7 @@
     "cf:build": "opennextjs-cloudflare build",
     "cf:preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "api:dev": "wrangler dev -c workers/folio-api/wrangler.jsonc",
-    "api:typecheck": "tsc -p workers/folio-api",
+    "api:typecheck": "tsc -p workers/folio-api && tsc -p workers/folio-api/tsconfig.test.json",
     "api:deploy": "wrangler deploy -c workers/folio-api/wrangler.jsonc"
   },
   "dependencies": {
@@ -43,7 +43,7 @@
     "@opennextjs/cloudflare": "1.20.18",
     "@tailwindcss/postcss": "^4",
     "@tailwindcss/typography": "^0.5.20",
-    "@types/node": "^20",
+    "@types/node": "^22.20.7",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "babel-plugin-react-compiler": "1.0.0",
