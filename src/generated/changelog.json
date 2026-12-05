@@ -1,6 +1,11 @@
 [
   {
-    "hash": "fab43df",
+    "hash": "3a6841b",
+    "date": "2026-12-05",
+    "subject": "v0.77.0: add the folio-api Worker skeleton for the Cloudflare backend"
+  },
+  {
+    "hash": "52b0972",
     "date": "2026-12-05",
     "subject": "v0.76.0: set the document title on the page"
   },
@@ -43,10 +48,5 @@
     "hash": "d437f0b",
     "date": "2026-11-22",
     "subject": "v0.72.0: retheme Folio as Squid Ink (dark) and Mist (light)"
-  },
-  {
-    "hash": "5842df2",
-    "date": "2026-11-22",
-    "subject": "v0.71.3: fix the Convex URL so Folio connects on Cloudflare"
   }
 ]

@@ -1,6 +1,6 @@
 {
   "name": "folio",
-  "version": "0.76.0",
+  "version": "0.77.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -10,7 +10,10 @@
     "changelog": "node scripts/generate-changelog.mjs",
     "test": "vitest run",
     "cf:build": "opennextjs-cloudflare build",
-    "cf:preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview"
+    "cf:preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "api:dev": "wrangler dev -c workers/folio-api/wrangler.jsonc",
+    "api:typecheck": "tsc -p workers/folio-api",
+    "api:deploy": "wrangler deploy -c workers/folio-api/wrangler.jsonc"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.104.1",
@@ -24,6 +27,7 @@
     "convex": "^1.41.0",
     "diff": "^9.0.0",
     "docx": "^9.7.1",
+    "jose": "^6.3.0",
     "next": "16.4.6",
     "next-themes": "^0.4.6",
     "react": "19.2.4",
