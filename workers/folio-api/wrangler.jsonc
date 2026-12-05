@@ -17,8 +17,7 @@
     {
       "binding": "DB",
       "database_name": "folio-db",
-      // Set after `wrangler d1 create folio-db`; local dev ignores it.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "fcf964c0-9691-4cf0-b6fd-11caaaae9076",
       "migrations_dir": "migrations"
     }
   ],
