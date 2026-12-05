@@ -1,0 +1,98 @@
+# Folio: Convex → Cloudflare Migration Spec (for Cody)
+
+*Drafted by Coru, Nov 22, 2026. Nae approved the direction and answered the open questions the same night (see Decisions).*
+
+## Why
+Folio was moved to **Convex's Free plan**. Its caps are 1M function calls/month and 1 GiB/month database bandwidth, and past them **new writes can fail**. For a writing app, that means saves fail.
+
+Folio is expensive on Convex by design:
+- the Yjs log is written while you type, and every open editor re-fetches what changed
+- presence sends a heartbeat every ~15s per open document
+- `useQuery` in 13 components re-runs on every change
+
+The dashboard showed a **failed subscription payment** on Nov 22, which is likely what dropped the team to Free. Coru's guess is that bandwidth runs out first. **Confirm on the Convex usage page before starting** and paste the numbers here. They're the baseline the new setup has to beat.
+
+The front end already runs on Cloudflare (OpenNext, `wrangler.jsonc`, `folio.adhdesigns.dev`). Only the **backend** moves.
+
+## Target architecture
+| Today (Convex) | Cloudflare |
+|---|---|
+| Per-document live data: blocks, messages, visits, Yjs log, presence | **One Durable Object per document** (`DocRoom`), SQLite-backed, clients on WebSockets (Hibernation API) |
+| Cross-document data: users, folders, documents (metadata), documentShares, friends, apiKeys | **D1** (`folio-db`) |
+| `ctx.storage` (application screenshots, big Yjs snapshots) | **R2** (`folio-files`) |
+| `crons.ts` (5 jobs) | **Cron Triggers** for global jobs, **DO alarms** for per-document cleanup |
+| `http.ts` `/mcp` (8 `folio_*` tools) | A Worker route |
+| `ctx.scheduler` (Yjs compaction) | A DO alarm or `ctx.waitUntil` inside `DocRoom` |
+| Search (`mcpData.ts`) | D1 FTS5 table over block text |
+| Clerk JWT via `auth.config.ts` | Verify the Clerk JWT in the Worker (`@clerk/backend` or `jose` + JWKS) |
+
+**Coru's recommendation: a separate Worker, `folio-api`**, holding the DO class, D1/R2 bindings, cron triggers and `/mcp`. The OpenNext app reaches it through a **service binding**. Putting DO classes and `scheduled()` inside the OpenNext worker is possible but fiddly. Cody can overrule this if the OpenNext docs show a clean path.
+
+### What gets simpler
+- **Presence needs no table, heartbeat or cron.** `DocRoom` knows who's connected because they hold its WebSockets. Join and leave become broadcasts.
+- **Yjs sync goes direct.** Today the client watches the `head` marker, then fetches `since(after)`. Instead, `DocRoom` appends each update to its SQLite log and sends it straight to the other sockets. The claim-room dance (`claimRoom` create/join/wait) goes away, because the DO is the single authority for its document.
+- Look at **`y-partyserver`** (Cloudflare's PartyKit successor) before hand-rolling the Yjs provider. Cody confirms it fits BlockNote's collaboration setup; if it doesn't, port `convexProvider.ts`'s logic onto a plain WebSocket.
+
+### The one tricky seam
+Some views read **across** documents: DocList, WeekRecap, `folio_whats_new`, `folio_diff_since_last_visit` across docs, search. Those can't fan out to every DO. So `DocRoom` **writes a summary back to D1** (`updatedAt`, word count, last-edited-by, block text for FTS) on a debounce, e.g. ~10s after the last edit and on last-socket-close. Cross-document views read D1 only.
+
+## Phase 0: before any code
+- [ ] **Patch `ee2e61f3` (remove TipTap + SuperDoc) is done and shipped.** Nothing SuperDoc-related gets ported.
+- [x] **Workers plan:** Nae is on **Workers Paid**. No free-tier DO caps to design around.
+- [x] **Hostname:** Nae renewed `adhdesigns.dev` (mid-Nov 2026). Folio stays on `folio.adhdesigns.dev`; Clerk config doesn't change.
+- [ ] **Backup.** Run `npx convex export --prod` and keep the zip outside the repo.
+- [ ] Record the Convex usage baseline (see Why).
+
+## Phase 1: `folio-api` skeleton
+- New Worker with `DocRoom` DO class (SQLite), D1 `folio-db`, R2 `folio-files`, empty cron handler, `/health`.
+- Clerk JWT verification middleware for HTTP. For WebSockets: a short-lived token in the connect URL or first message, verified before the socket joins.
+- Port `access.ts` (`resolveAccess`: owner, or accepted share) as a shared helper reading D1. The DO calls it on connect.
+- Done when: an authenticated client opens a WebSocket to a DocRoom and gets an echo; an unauthenticated one is refused.
+
+## Phase 2: cross-document data on D1
+- D1 schema + migrations for users, folders, documents (metadata only), documentShares, friends, apiKeys. Keep Convex's indexes as SQL indexes (`by_owner`, `by_email`, `by_hash`, …).
+- HTTP routes replacing the queries/mutations in users.ts, folders.ts, friends.ts, apiKeys.ts, and the metadata half of documents.ts (title, font, wordGoal, folder, application, soft-delete).
+- Client: replace those `useQuery` calls with plain fetch plus a small cache (SWR or TanStack Query, Cody's pick). These lists don't need to be live. Refetch on focus and after your own mutation.
+- Application screenshot upload: presigned R2 PUT, replacing `generateUploadUrl`.
+
+## Phase 3: `DocRoom` (live document data)
+- DO SQLite tables: `blocks` (same fields as today), `messages`, `visits`, `ydoc_updates` (+ compaction). **No `reactions` table**: Nae chose to drop it.
+- WebSocket protocol: Yjs sync + awareness (presence), plus server-pushed events for messages and block changes, so DiffPanel, ClaudeReaction and the chat stay live.
+- Compaction: when pending updates pass the current threshold, merge into a snapshot in DO SQLite. Use R2 only if a snapshot exceeds the per-row size limit.
+- Summary write-back to D1 (see the tricky seam).
+- DO alarms replace the per-document crons: block tombstone purge and the message cap. (The reaction-cap cron is deleted, not ported.)
+
+## Phase 4: Cleo + MCP
+- `src/app/api/cleo/*` and `/review`: swap the Convex server calls for `folio-api` calls over the service binding. Streaming Anthropic output is fine on Workers, since waiting doesn't count as CPU time.
+- Port `http.ts` `/mcp` with all 8 tools to `folio-api`, keeping the **same public URL** so the claude.ai connector keeps working (route `/mcp` on the app hostname to `folio-api`). API-key auth = SHA-256 lookup in D1; the MCP watermark stays `visits` userId `mcp:<keyId>`.
+- `folio_search` reads D1 FTS5.
+
+## Phase 5: data migration + cutover
+1. Write `scripts/convex-to-cloudflare.mjs`: read the Convex export, write D1 rows, then POST each document's blocks, messages, visits and BlockNote Yjs rows (`space: "blocknote"` only) to an admin-only DocRoom import endpoint.
+2. **Do not migrate:** SuperDoc Yjs rows (unset `space`), `reactions` (dropped by Nae), `ydocRooms`, `presence`, `legacyBlocks`, `migrations` bookkeeping. The Convex export zip still holds them if ever needed.
+3. Dry run against a **preview** D1/DO namespace. Verify per-table row counts, then open 3 real documents and compare text with production.
+4. Cutover: a maintenance flag blocks writes on Convex → final export → import → flip `NEXT_PUBLIC_*` / service binding → smoke test.
+5. **Keep the Convex deployment untouched (read-only) as the rollback for 1 week** after cutover. Then ask Nae to okay deleting it; she confirms the delete herself.
+
+## Done when
+- Sign-in works on the production hostname.
+- A document opens, edits, and syncs between two browsers; presence shows both; refreshing shows the edits.
+- Cleo chat, reaction, and application check work.
+- The claude.ai Folio connector lists its tools; `folio_whats_new` and `folio_read_document` return real data; `folio_mark_caught_up` writes.
+- Upload and display of an application screenshot works.
+- Crons/alarms ran at least once (check the logs).
+- No `convex` imports left in `src/`; the `convex` dependency is removed.
+- A week of usage is checked against Workers Paid's included limits and recorded here.
+
+## Decisions (Nae, Nov 22)
+1. **`reactions` table:** drop it. Not migrated, and its cron is deleted.
+2. **Workers plan:** Workers Paid (already has it).
+3. **Hostname:** `adhdesigns.dev` renewed; Folio keeps `folio.adhdesigns.dev`.
+4. **Convex rollback window:** 1 week after cutover, then delete with Nae's okay.
+
+## Watch-outs
+- **Don't rebuild a polling loop.** The ChaosPatch auto-refresh incident is the cautionary tale. Lists refetch on focus or after mutations; live data comes over the socket.
+- DO SQLite has a per-row size limit; big Yjs snapshots need chunking or R2.
+- Use WebSocket **Hibernation**, or idle open tabs keep the DO billed for duration.
+- Soft-deleted document purge has to delete the D1 row **and** call `ctx.storage.deleteAll()` on that document's DO.
+- Clerk production keys only work on the real domain, so test sign-in on a preview subdomain of the same zone, not `workers.dev`.

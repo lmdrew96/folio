@@ -1,6 +1,11 @@
 [
   {
-    "hash": "3b35148",
+    "hash": "2eb0e6e",
+    "date": "2026-12-05",
+    "subject": "v0.77.3: add the Convex to Cloudflare migration spec"
+  },
+  {
+    "hash": "29769da",
     "date": "2026-12-05",
     "subject": "v0.77.2: bind the Folio app to folio-api"
   },
@@ -43,10 +48,5 @@
     "hash": "70caca2",
     "date": "2026-11-22",
     "subject": "v0.74.1: stop ydoc.head re-reading the whole Yjs log on every save"
-  },
-  {
-    "hash": "e451086",
-    "date": "2026-11-22",
-    "subject": "v0.74.0: folder chips beside search on the desk"
   }
 ]
