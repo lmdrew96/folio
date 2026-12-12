@@ -1,6 +1,11 @@
 [
   {
-    "hash": "133134e",
+    "hash": "e3c6d63",
+    "date": "2026-12-12",
+    "subject": "v0.83.2: drop the Convex settings from the example env file"
+  },
+  {
+    "hash": "2ca0d93",
     "date": "2026-12-12",
     "subject": "v0.83.1: remove Convex from the app and run local development on folio-api"
   },
@@ -43,10 +48,5 @@
     "hash": "b0455fc",
     "date": "2026-12-05",
     "subject": "v0.78.0: port Folio's cross-document data to D1 on folio-api"
-  },
-  {
-    "hash": "f559a52",
-    "date": "2026-12-05",
-    "subject": "v0.77.3: add the Convex to Cloudflare migration spec"
   }
 ]
