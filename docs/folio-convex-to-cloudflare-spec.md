@@ -68,8 +68,9 @@ Some views read **across** documents: DocList, WeekRecap, `folio_whats_new`, `fo
 
 ## Phase 4: Cleo + MCP
 - `src/app/api/cleo/*` and `/review`: swap the Convex server calls for `folio-api` calls over the service binding. Streaming Anthropic output is fine on Workers, since waiting doesn't count as CPU time.
-- Port `http.ts` `/mcp` with all 8 tools to `folio-api`, keeping the **same public URL** so the claude.ai connector keeps working (route `/mcp` on the app hostname to `folio-api`). API-key auth = SHA-256 lookup in D1; the MCP watermark stays `visits` userId `mcp:<keyId>`.
-- `folio_search` reads D1 FTS5.
+- Port `http.ts` `/mcp` with all 8 tools to `folio-api`, served at `https://folio.adhdesigns.dev/mcp` by a Worker route. **The address does change:** today's connectors point at `utmost-jackal-339.convex.site/mcp`, a hostname Convex owns, so each connected AI needs its link updated once at cutover. Keys keep working (the hashes are imported): only the part before `/mcp` changes. API-key auth = SHA-256 lookup in D1; the MCP watermark stays `visits` userId `mcp:<keyId>`.
+- `folio_search` reads D1 FTS5 (`block_text`, trigram tokenizer, so it still matches inside words).
+- Cleo's routes read and write through `src/lib/cleoData.ts`, which has one implementation per backend. Her reply is saved with a token that outlives the stream; a plain Clerk session token lasts about a minute.
 
 ## Phase 5: data migration + cutover
 1. Write `scripts/convex-to-cloudflare.mjs`: read the Convex export, write D1 rows, with visits, then POST each document's blocks, messages and BlockNote Yjs rows (`space: "blocknote"` only) to an admin-only DocRoom import endpoint.

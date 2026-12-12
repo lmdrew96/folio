@@ -12,6 +12,7 @@ import {
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import type { Person } from "../../workers/folio-api/src/room/protocol";
+import { ON_CLOUDFLARE } from "./backend";
 import type { RoomSocket } from "./roomSync";
 
 /**
@@ -30,7 +31,7 @@ import type { RoomSocket } from "./roomSync";
  * (roomSync.ts, opened by BlockNoteEditor). The room also says when block rows
  * or messages changed, and whatever shows them refetches (refetchLive).
  */
-export const ON_CLOUDFLARE = process.env.NEXT_PUBLIC_FOLIO_BACKEND === "cloudflare";
+export { ON_CLOUDFLARE };
 
 const BASE = "/api/folio";
 
@@ -126,6 +127,15 @@ const MUTATIONS: Record<string, (a: Args) => Promise<unknown>> = {
   "diff:markVisited": (a) => request("POST", `/documents/${seg(a, "documentId")}/visits`),
   "diff:ensureVisited": (a) => request("POST", `/documents/${seg(a, "documentId")}/visits/first`),
   "messages:send": (a) => request("POST", `/documents/${seg(a, "documentId")}/messages`, { content: a.content }),
+
+  // `update` is the same content as a Yjs update, which a room stores as is.
+  "documents:createReviewSheet": async (a) =>
+    ((await request("POST", "/review-sheets", {
+      folderId: a.folderId,
+      title: a.title,
+      blocks: a.blocks,
+      update: a.update,
+    })) as { id: string }).id,
 
   "apiKeys:create": (a) => request("POST", "/api-keys", { label: a.label }),
   "apiKeys:revoke": (a) => request("DELETE", `/api-keys/${seg(a, "keyId")}`),

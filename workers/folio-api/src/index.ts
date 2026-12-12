@@ -9,6 +9,7 @@ import {
 import { displayName } from "./api/live";
 import { DOCUMENT_HEADER, MEMBER_HEADER, type Member } from "./docRoom";
 import { HttpError, json, type Ctx } from "./http";
+import { handleMcp } from "./mcp/server";
 import { purgeDeletedDocuments } from "./purge";
 import { matchRoute } from "./routes";
 
@@ -20,10 +21,11 @@ export { DocRoom } from "./docRoom";
  *
  *   GET  /health, GET /whoami
  *   GET  /rooms/:docId                    WebSocket to the document's DocRoom
+ *   POST /mcp, /mcp/<key>                 the MCP server, by API key (mcp/server.ts)
  *   and the signed-in JSON routes in routes.ts.
  *
- * The app calls it over a service binding; browsers reach /rooms/* directly,
- * through a Worker route on the app's own hostname (wrangler.jsonc).
+ * The app calls it over a service binding; browsers reach /rooms/* and AI
+ * clients /mcp directly, through Worker routes on the app's own hostname (wrangler.jsonc).
  */
 
 export default {
@@ -35,6 +37,10 @@ export default {
       const room = url.pathname.match(/^\/rooms\/([^/]+)$/);
       if (room) return await openRoom(request, env, decodeURIComponent(room[1]));
 
+      if (url.pathname === "/mcp" || url.pathname.startsWith("/mcp/")) {
+        return await handleMcp({ db: env.DB, rooms: env.DOC_ROOM }, request);
+      }
+
       const matched = matchRoute(request.method, url.pathname);
       if (matched === null) return json({ error: "Not found" }, 404);
       if (matched === "wrong-method") return json({ error: "Method not allowed" }, 405);
@@ -44,7 +50,8 @@ export default {
       return await matched.route.handler(ctx, request, matched.params);
     } catch (e) {
       if (e instanceof HttpError) return json({ error: e.message }, e.status);
-      console.error(`folio-api: ${request.method} ${url.pathname} failed`, e);
+      // Not the path: an MCP address can carry the key itself.
+      console.error(`folio-api: ${request.method} /${url.pathname.split("/")[1]} failed`, e);
       return json({ error: "Server error" }, 500);
     }
   },

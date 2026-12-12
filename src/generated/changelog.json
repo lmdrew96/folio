@@ -1,6 +1,11 @@
 [
   {
-    "hash": "6540d17",
+    "hash": "d24e6e7",
+    "date": "2026-12-12",
+    "subject": "v0.81.0: bring Cleo and Connect an AI over to the Cloudflare backend"
+  },
+  {
+    "hash": "8f8c025",
     "date": "2026-12-12",
     "subject": "v0.80.0: move live document text onto Cloudflare Durable Objects"
   },
@@ -43,10 +48,5 @@
     "hash": "52b0972",
     "date": "2026-12-05",
     "subject": "v0.76.0: set the document title on the page"
-  },
-  {
-    "hash": "5b451f0",
-    "date": "2026-12-05",
-    "subject": "v0.75.3: stop ESLint from linting Cloudflare build output"
   }
 ]

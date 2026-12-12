@@ -4,12 +4,13 @@ import { useEffect, useState } from "react";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { relativeTime } from "@/lib/time";
-import { useFolioAction, useFolioMutation, useFolioQuery } from "@/lib/folioData";
+import { ON_CLOUDFLARE, useFolioAction, useFolioMutation, useFolioQuery } from "@/lib/folioData";
 
-/** The MCP door lives on the deployment's HTTP-actions host (.convex.site),
- *  not the client API host (.convex.cloud). Trailing slashes trimmed — a stray
+/** Where an AI connects. On Cloudflare that's /mcp on this same hostname; on
+ *  Convex it's the deployment's HTTP-actions host (.convex.site), not the
+ *  client API host (.convex.cloud). Trailing slashes trimmed — a stray
  *  one on the env var once broke the whole app with a `//api` path. */
-const MCP_BASE = (process.env.NEXT_PUBLIC_CONVEX_URL ?? "")
+const CONVEX_MCP_BASE = (process.env.NEXT_PUBLIC_CONVEX_URL ?? "")
   .replace(/\/+$/, "")
   .replace(/\.convex\.cloud$/, ".convex.site");
 
@@ -152,7 +153,8 @@ export function ConnectAIDialog({ onClose }: { onClose: () => void }) {
     }
   };
 
-  const url = fresh ? `${MCP_BASE}/mcp/${fresh.key}` : "";
+  const mcpBase = ON_CLOUDFLARE ? window.location.origin : CONVEX_MCP_BASE;
+  const url = fresh ? `${mcpBase}/mcp/${fresh.key}` : "";
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -206,7 +208,7 @@ export function ConnectAIDialog({ onClose }: { onClose: () => void }) {
               <p>
                 <span className="font-medium text-foreground">Anything else:</span> add it as
                 an MCP server using Streamable HTTP and paste the link. Clients that can send
-                headers may instead use <code className="font-mono">{MCP_BASE}/mcp</code> with{" "}
+                headers may instead use <code className="font-mono">{mcpBase}/mcp</code> with{" "}
                 <code className="font-mono">Authorization: Bearer &lt;key&gt;</code>.
               </p>
               <p className="text-muted">

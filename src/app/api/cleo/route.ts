@@ -1,9 +1,6 @@
-import { auth } from "@clerk/nextjs/server";
-import { ConvexHttpClient } from "convex/browser";
 import Anthropic from "@anthropic-ai/sdk";
-import { api } from "@convex/_generated/api";
-import type { Id } from "@convex/_generated/dataModel";
 import { SONNET_MODEL } from "@/lib/ai";
+import { cleoData, type ApplicationCheck, type MessageRow, type ReactionPayload } from "@/lib/cleoData";
 import { composeSystemPrompt } from "@/lib/identity";
 import { fetchNaeContext, fetchFolioCanon } from "@/lib/edges";
 
@@ -16,28 +13,7 @@ export const dynamic = "force-dynamic";
 // fresh per request. Two modes share this route: "reaction" (the zero-effort
 // "React to what changed" button) and "chat" (Nae talking to her directly).
 
-type ReactionItem = {
-  blockId: string;
-  type: string;
-  author: string;
-  text: string;
-  prevText: string | null;
-  nextText: string | null;
-};
-type DeletedItem = {
-  blockId: string;
-  type: string;
-  author: string;
-  text: string;
-};
-type ReactionPayload = {
-  hasChanges: boolean;
-  firstLook: boolean;
-  added: ReactionItem[];
-  edited: ReactionItem[];
-  deleted: DeletedItem[];
-};
-type MessageRow = { author: string; authorName?: string; content: string };
+type ReactionItem = ReactionPayload["added"][number];
 
 /** The ephemeral instruction turn for "reaction" mode — never persisted as a row. */
 function buildPrompt(p: ReactionPayload): string {
@@ -123,15 +99,6 @@ function buildDiffReference(p: ReactionPayload): string | null {
   return lines.join("\n");
 }
 
-type ApplicationCheck = {
-  title: string;
-  prompt: string;
-  wordLimit: number | null;
-  imageUrl: string | null;
-  draft: string;
-  wordCount: number;
-};
-
 /** The ephemeral instruction turn for "check" mode — never persisted. The
  *  prompt screenshot, when there is one, rides along as an image block. */
 function buildCheck(a: ApplicationCheck): Anthropic.MessageParam {
@@ -146,7 +113,7 @@ function buildCheck(a: ApplicationCheck): Anthropic.MessageParam {
   const text = [
     "Nae is writing this document for an application. Check the draft against the application's prompt.",
     "",
-    a.imageUrl
+    a.image
       ? a.prompt
         ? "## The prompt (the screenshot above, plus her pasted text)"
         : "## The prompt is in the screenshot above."
@@ -168,7 +135,7 @@ function buildCheck(a: ApplicationCheck): Anthropic.MessageParam {
   return {
     role: "user",
     content: [
-      ...(a.imageUrl ? [{ type: "image" as const, source: { type: "url" as const, url: a.imageUrl } }] : []),
+      ...(a.image ? [{ type: "image" as const, source: a.image }] : []),
       { type: "text" as const, text },
     ],
   };
@@ -209,8 +176,8 @@ function toAnthropicMessages(rows: MessageRow[]): Anthropic.MessageParam[] {
 }
 
 export async function POST(req: Request) {
-  const { userId, getToken } = await auth();
-  if (!userId) return new Response("Unauthorized", { status: 401 });
+  const data = await cleoData();
+  if (!data) return new Response("Unauthorized", { status: 401 });
 
   let documentId: string | undefined;
   let mode: "reaction" | "chat" | "check" | undefined;
@@ -224,35 +191,23 @@ export async function POST(req: Request) {
   if (!documentId) return new Response("Missing documentId", { status: 400 });
   if (!mode) return new Response('Missing mode ("reaction" | "chat" | "check")', { status: 400 });
 
-  const token = await getToken({ template: "convex" });
-  if (!token) return new Response("Missing Convex token", { status: 401 });
-
-  const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL;
-  if (!convexUrl) return new Response("Server misconfigured", { status: 500 });
   if (!process.env.ANTHROPIC_API_KEY) {
     return new Response("ANTHROPIC_API_KEY is not set on the server.", {
       status: 500,
     });
   }
 
-  const convex = new ConvexHttpClient(convexUrl);
-  convex.setAuth(token);
-  const docId = documentId as Id<"documents">;
+  const docId = documentId;
 
   // Fetch everything Cleo arrives with in parallel: the diff, the real
   // conversation history, and her live edges (Nae's pctx context + her own
   // Tangle continuity). The edge fetches fail soft — composeSystemPrompt falls
   // back to baked text.
-  const [payload, history, naeContext, folioCanon, application] = await Promise.all([
-    convex.query(api.diff.reactionPayload, { documentId: docId }),
-    convex.query(api.messages.history, { documentId: docId, limit: 40 }) as Promise<
-      MessageRow[]
-    >,
+  const [{ asOf, payload, history }, naeContext, folioCanon, application] = await Promise.all([
+    data.context(docId),
     fetchNaeContext(),
     fetchFolioCanon(),
-    mode === "check"
-      ? (convex.query(api.documents.applicationCheck, { documentId: docId }) as Promise<ApplicationCheck | null>)
-      : null,
+    mode === "check" ? data.application(docId) : null,
   ]);
 
   const plain = { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" };
@@ -346,18 +301,11 @@ export async function POST(req: Request) {
 
         // Persist the reply and, for a reaction, advance Claude's watermark —
         // both only after a successful stream.
-        await convex.mutation(api.messages.recordReply, {
-          documentId: docId,
+        await data.saveReply(docId, {
           content: full,
           kind: mode,
-          summary: mode === "reaction" ? summarize(payload) : undefined,
+          ...(mode === "reaction" ? { summary: summarize(payload), seenAt: asOf } : {}),
         });
-        if (mode === "reaction") {
-          await convex.mutation(api.diff.markVisited, {
-            documentId: docId,
-            userId: "claude",
-          });
-        }
       } catch (err) {
         console.error("Folio: Cleo stream failed", err);
         controller.enqueue(

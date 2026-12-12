@@ -1,8 +1,10 @@
 import { DurableObject } from "cloudflare:workers";
 import { WS_PROTOCOL } from "./auth";
 import type { Role } from "./access";
-import { diffSince, wordsAdded, type Diff } from "./blocks/diff";
+import { diffSince, wordCount, wordsAdded, type ChangeKind, type Diff } from "./blocks/diff";
+import { documentMarkdown, reactionPayload, type ReactionPayload } from "./blocks/cleo";
 import { authorOf, liveRows } from "./blocks/rows";
+import { changeCounts, mcpBlocks, mcpChanges, type McpBlock, type McpChanges } from "./mcp/reads";
 import {
   CLOSED_GONE,
   CLOSED_NO_ACCESS,
@@ -218,6 +220,28 @@ export class DocRoom extends DurableObject<Env> {
       ...(r.author !== null ? { author: r.author } : {}),
       ...(r.author !== null && r.author_name !== null ? { authorName: authorOf(r) } : {}),
     }));
+  }
+
+  reactionPayload(since: number | null): ReactionPayload {
+    return reactionPayload(this.store.rows(), since);
+  }
+
+  /** The document as markdown, with its word count. */
+  draft(): { markdown: string; words: number } {
+    const rows = this.store.rows();
+    return { markdown: documentMarkdown(rows), words: wordCount(rows) };
+  }
+
+  mcpBlocks(): McpBlock[] {
+    return mcpBlocks(this.store.rows());
+  }
+
+  mcpChanges(since: number): McpChanges {
+    return mcpChanges(this.store.rows(), since);
+  }
+
+  changeCounts(since: number): Record<ChangeKind, number> {
+    return changeCounts(this.store.rows(), since);
   }
 
   wordsAdded(userId: string, since: number): number {

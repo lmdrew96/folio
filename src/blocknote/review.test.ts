@@ -2,6 +2,8 @@
 // (BlockNote's markdown parser needs a DOM, as it has in the browser.)
 import { describe, expect, it } from "vitest";
 import { BlockNoteEditor } from "@blocknote/core";
+import { blocksToYDoc, withCollaboration } from "@blocknote/core/yjs";
+import * as Y from "yjs";
 import { rowsToBlocks, toRows, type BnBlock } from "./rows";
 
 const SHEET = `## Key concepts
@@ -33,5 +35,19 @@ describe("review sheet rows", () => {
     expect(seeded.map((r) => [r.blockId, r.type, r.content])).toEqual(
       rows.map((r) => [r.blockId, r.type, r.content]),
     );
+  });
+
+  it("open from their Yjs update as the same rows (the DocRoom path)", async () => {
+    const parser = BlockNoteEditor.create();
+    const parsed = await parser.tryParseMarkdownToBlocks(SHEET);
+    const update = Y.encodeStateAsUpdate(blocksToYDoc(parser, parsed, "blocknote"));
+
+    const ydoc = new Y.Doc();
+    const editor = BlockNoteEditor.create(
+      withCollaboration({ collaboration: { fragment: ydoc.getXmlFragment("blocknote"), user: { name: "Folio", color: "" } } }),
+    );
+    editor.mount(document.createElement("div"));
+    Y.applyUpdate(ydoc, update);
+    expect(toRows(editor.document as unknown as BnBlock[])).toEqual(toRows(parsed as unknown as BnBlock[]));
   });
 });

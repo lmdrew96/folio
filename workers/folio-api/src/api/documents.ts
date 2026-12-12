@@ -1,4 +1,4 @@
-import { getDocument, resolveAccess, type Access, type DocumentRow } from "../access";
+import { getDocument, readableDocuments, resolveAccess, type Access, type DocumentRow } from "../access";
 import {
   badRequest,
   json,
@@ -69,34 +69,14 @@ const fullDocument = (doc: DocumentRow, role: Access["role"]) => ({
 /** GET /documents: everything the caller owns or has an accepted share on,
  *  most recently edited first, each tagged with the caller's role. */
 export const listDocuments = async (ctx: Ctx): Promise<Response> => {
-  const { results } = await ctx.db
-    .prepare(
-      `SELECT id, title, created_at, updated_at, folder_id, 'owner' AS role
-         FROM documents WHERE owner_id = ? AND deleted_at IS NULL
-       UNION ALL
-       SELECT id, title, created_at, updated_at, NULL, 'editor'
-         FROM documents
-        WHERE deleted_at IS NULL AND owner_id != ? AND id IN (
-          SELECT document_id FROM document_shares WHERE user_id = ? AND accepted_at IS NOT NULL)
-       ORDER BY updated_at DESC`,
-    )
-    .bind(ctx.userId, ctx.userId, ctx.userId)
-    .all<{
-      id: string;
-      title: string;
-      created_at: number;
-      updated_at: number;
-      folder_id: string | null;
-      role: "owner" | "editor";
-    }>();
+  const documents = await readableDocuments(ctx.db, ctx.userId);
   return json(
-    results.map((d) => ({
+    documents.map((d) => ({
       _id: d.id,
       title: d.title,
       createdAt: d.created_at,
       updatedAt: d.updated_at,
       role: d.role,
-      // The owner's private filing; never exposed on a shared row.
       folderId: opt(d.folder_id),
     })),
   );

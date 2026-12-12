@@ -6,9 +6,14 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
   "observability": { "enabled": true },
-  // Browsers open document sockets straight to this Worker, on the app's own
-  // hostname. (A Worker route runs before the app's Custom Domain.)
-  "routes": [{ "pattern": "folio.adhdesigns.dev/rooms/*", "zone_name": "adhdesigns.dev" }],
+  // Browsers open document sockets, and AI clients the MCP server, straight to
+  // this Worker on the app's own hostname. (A Worker route runs before the
+  // app's Custom Domain.)
+  "routes": [
+    { "pattern": "folio.adhdesigns.dev/rooms/*", "zone_name": "adhdesigns.dev" },
+    { "pattern": "folio.adhdesigns.dev/mcp", "zone_name": "adhdesigns.dev" },
+    { "pattern": "folio.adhdesigns.dev/mcp/*", "zone_name": "adhdesigns.dev" }
+  ],
   "workers_dev": true,
   // Daily: erase documents deleted more than 30 days ago (src/purge.ts).
   "triggers": { "crons": ["17 8 * * *"] },
@@ -40,7 +45,11 @@
     // production data. Bindings and vars aren't inherited, so all are repeated.
     // Deploy: pnpm api:deploy --env preview
     "preview": {
-      "routes": [{ "pattern": "preview.folio.adhdesigns.dev/rooms/*", "zone_name": "adhdesigns.dev" }],
+      "routes": [
+        { "pattern": "preview.folio.adhdesigns.dev/rooms/*", "zone_name": "adhdesigns.dev" },
+        { "pattern": "preview.folio.adhdesigns.dev/mcp", "zone_name": "adhdesigns.dev" },
+        { "pattern": "preview.folio.adhdesigns.dev/mcp/*", "zone_name": "adhdesigns.dev" }
+      ],
       "workers_dev": true,
       "triggers": { "crons": ["17 8 * * *"] },
       "durable_objects": {

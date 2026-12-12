@@ -2,16 +2,25 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useMutation } from "convex/react";
+import type { BlockNoteEditor, PartialBlock } from "@blocknote/core";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { folioClaudeLabel } from "@/lib/identity";
 import { useKeepInViewport } from "@/lib/useKeepInViewport";
-import { ON_CLOUDFLARE } from "@/lib/folioData";
+import { ON_CLOUDFLARE, useFolioMutation } from "@/lib/folioData";
+import { FRAGMENT } from "../../workers/folio-api/src/room/protocol";
 
 const MAX_SOURCES = 10;
 
 type SourceDoc = { _id: Id<"documents">; title: string; createdAt: number };
+
+/** The blocks as a base64 Yjs update, in the shape the editor opens. */
+const toYjsUpdate = async (editor: BlockNoteEditor, blocks: PartialBlock[]): Promise<string> => {
+  const [{ blocksToYDoc }, Y] = await Promise.all([import("@blocknote/core/yjs"), import("yjs")]);
+  let binary = "";
+  for (const byte of Y.encodeStateAsUpdate(blocksToYDoc(editor, blocks, FRAGMENT))) binary += String.fromCharCode(byte);
+  return btoa(binary);
+};
 
 /**
  * From a folder: pick up to ten of its documents and have Cleo turn them into
@@ -30,7 +39,7 @@ export function ReviewSheetButton({
 }) {
   const label = folioClaudeLabel();
   const router = useRouter();
-  const createSheet = useMutation(api.documents.createReviewSheet);
+  const createSheet = useFolioMutation(api.documents.createReviewSheet);
 
   // Oldest first, so the list reads like the course did.
   const ordered = [...docs].sort((a, b) => a.createdAt - b.createdAt);
@@ -58,9 +67,6 @@ export function ReviewSheetButton({
   }, [open, working]);
 
   if (docs.length === 0) return null;
-  // Review sheets are written into Convex until CF 4/5, so on the Cloudflare
-  // preview the new document would never show up in its list.
-  if (ON_CLOUDFLARE) return null;
 
   const toggleOpen = () => {
     if (!open) {
@@ -101,9 +107,17 @@ export function ReviewSheetButton({
         import("@blocknote/core"),
         import("@/blocknote/rows"),
       ]);
-      const blocks = await BlockNoteEditor.create().tryParseMarkdownToBlocks(markdown);
+      const editor = BlockNoteEditor.create();
+      const blocks = await editor.tryParseMarkdownToBlocks(markdown);
       const rows = toRows(blocks as unknown as Parameters<typeof toRows>[0]);
-      const id = await createSheet({ folderId, title: `Review sheet — ${folderName}`, blocks: rows });
+      const sheet = {
+        folderId,
+        title: `Review sheet — ${folderName}`,
+        blocks: rows,
+        // A DocRoom keeps the document as Yjs, so it's sent that way as well.
+        ...(ON_CLOUDFLARE ? { update: await toYjsUpdate(editor, blocks) } : {}),
+      };
+      const id = await createSheet(sheet);
       router.push(`/doc/${id}`);
     } catch (e) {
       console.error("Folio: review sheet failed", e);

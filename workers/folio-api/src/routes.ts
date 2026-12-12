@@ -27,6 +27,7 @@ import {
   sendMessage,
   weekRecap,
 } from "./api/live";
+import { getApplicationCheck, getCleoContext, getReviewSources, recordReply } from "./api/cleo";
 import { listFriends } from "./api/friends";
 import { upsertUser } from "./api/users";
 
@@ -78,6 +79,11 @@ export const ROUTES: Route[] = [
   route("GET", "/documents/:id/messages", (ctx, req, [id]) => listMessages(ctx, req, id)),
   route("POST", "/documents/:id/messages", (ctx, req, [id]) => sendMessage(ctx, req, id)),
   route("GET", "/recap", (ctx, req) => weekRecap(ctx, req)),
+
+  route("GET", "/documents/:id/cleo", (ctx, _req, [id]) => getCleoContext(ctx, id)),
+  route("POST", "/documents/:id/cleo/replies", (ctx, req, [id]) => recordReply(ctx, req, id)),
+  route("GET", "/documents/:id/application/check", (ctx, _req, [id]) => getApplicationCheck(ctx, id)),
+  route("POST", "/review-sources", (ctx, req) => getReviewSources(ctx, req)),
   route("POST", "/review-sheets", (ctx, req) => createReviewSheet(ctx, req)),
 ];
 

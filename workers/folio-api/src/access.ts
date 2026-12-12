@@ -32,6 +32,28 @@ export type Access = { doc: DocumentRow; role: Role };
 export const getDocument = (db: D1Database, documentId: string): Promise<DocumentRow | null> =>
   db.prepare("SELECT * FROM documents WHERE id = ?").bind(documentId).first<DocumentRow>();
 
+export type ReadableDocument = Pick<DocumentRow, "id" | "title" | "created_at" | "updated_at" | "folder_id"> & { role: Role };
+
+/** Every document someone can open, most recently edited first: resolveAccess's
+ *  rule applied to the whole set at once. A shared one has no folder, because
+ *  filing is the owner's own. */
+export const readableDocuments = async (db: D1Database, userId: string): Promise<ReadableDocument[]> => {
+  const { results } = await db
+    .prepare(
+      `SELECT id, title, created_at, updated_at, folder_id, 'owner' AS role
+         FROM documents WHERE owner_id = ? AND deleted_at IS NULL
+       UNION ALL
+       SELECT id, title, created_at, updated_at, NULL, 'editor'
+         FROM documents
+        WHERE deleted_at IS NULL AND owner_id != ? AND id IN (
+          SELECT document_id FROM document_shares WHERE user_id = ? AND accepted_at IS NOT NULL)
+       ORDER BY updated_at DESC`,
+    )
+    .bind(userId, userId, userId)
+    .all<ReadableDocument>();
+  return results;
+};
+
 export const resolveAccess = async (
   db: D1Database,
   documentId: string,

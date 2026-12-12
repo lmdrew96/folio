@@ -1,9 +1,6 @@
-import { auth } from "@clerk/nextjs/server";
-import { ConvexHttpClient } from "convex/browser";
 import Anthropic from "@anthropic-ai/sdk";
-import { api } from "@convex/_generated/api";
-import type { Id } from "@convex/_generated/dataModel";
 import { SONNET_MODEL } from "@/lib/ai";
+import { cleoData, type ReviewSource } from "@/lib/cleoData";
 import { composeSystemPrompt } from "@/lib/identity";
 import { fetchNaeContext, fetchFolioCanon } from "@/lib/edges";
 
@@ -17,8 +14,6 @@ export const dynamic = "force-dynamic";
 
 const MAX_SOURCES = 10;
 
-type Source = { id: string; title: string; createdAt: number; markdown: string };
-
 /** "Sep 9" in the writer's own timezone — the server's is UTC. */
 function dayLabel(ms: number, timeZone: string): string {
   try {
@@ -28,7 +23,7 @@ function dayLabel(ms: number, timeZone: string): string {
   }
 }
 
-function buildRequest(sources: Source[], course: string, timeZone: string): string {
+function buildRequest(sources: ReviewSource[], course: string, timeZone: string): string {
   const notes = sources.map((s) =>
     [
       `<note title=${JSON.stringify(s.title || "Untitled")} date="${dayLabel(s.createdAt, timeZone)}" link="/doc/${s.id}">`,
@@ -53,8 +48,8 @@ function buildRequest(sources: Source[], course: string, timeZone: string): stri
 }
 
 export async function POST(req: Request) {
-  const { userId, getToken } = await auth();
-  if (!userId) return new Response("Unauthorized", { status: 401 });
+  const data = await cleoData();
+  if (!data) return new Response("Unauthorized", { status: 401 });
 
   let documentIds: string[] = [];
   let course = "";
@@ -72,21 +67,12 @@ export async function POST(req: Request) {
     return new Response(`Pick up to ${MAX_SOURCES} documents.`, { status: 400 });
   }
 
-  const token = await getToken({ template: "convex" });
-  if (!token) return new Response("Missing Convex token", { status: 401 });
-  const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL;
-  if (!convexUrl) return new Response("Server misconfigured", { status: 500 });
   if (!process.env.ANTHROPIC_API_KEY) {
     return new Response("ANTHROPIC_API_KEY is not set on the server.", { status: 500 });
   }
 
-  const convex = new ConvexHttpClient(convexUrl);
-  convex.setAuth(token);
-
   const [sources, naeContext, folioCanon] = await Promise.all([
-    convex.query(api.documents.reviewSources, {
-      documentIds: documentIds as Id<"documents">[],
-    }) as Promise<Source[]>,
+    data.reviewSources(documentIds),
     fetchNaeContext(),
     fetchFolioCanon(),
   ]);
