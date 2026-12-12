@@ -1,6 +1,11 @@
 [
   {
-    "hash": "d24e6e7",
+    "hash": "000b996",
+    "date": "2026-12-12",
+    "subject": "v0.82.0: import whole documents from Convex into the Cloudflare backend"
+  },
+  {
+    "hash": "86fc18a",
     "date": "2026-12-12",
     "subject": "v0.81.0: bring Cleo and Connect an AI over to the Cloudflare backend"
   },
@@ -43,10 +48,5 @@
     "hash": "4875540",
     "date": "2026-12-05",
     "subject": "v0.77.0: add the folio-api Worker skeleton for the Cloudflare backend"
-  },
-  {
-    "hash": "52b0972",
-    "date": "2026-12-05",
-    "subject": "v0.76.0: set the document title on the page"
   }
 ]

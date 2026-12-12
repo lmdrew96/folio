@@ -104,6 +104,9 @@ export type RoomContent = {
   updates: Uint8Array[];
 };
 
+/** How much a room holds. */
+export type Census = { blocks: number; deleted: number; messages: number; ydocBytes: number; words: number };
+
 const BLOCK_COLUMNS =
   "block_id, position, type, content, author, author_name, created_at, last_edited_at, deleted_at, previous_content";
 
@@ -380,6 +383,23 @@ export class RoomStore {
   }
 
   // --- whole-document write ---
+
+  isEmpty(): boolean {
+    const { blocks, deleted, messages, ydocBytes } = this.census();
+    return blocks + deleted + messages + ydocBytes === 0;
+  }
+
+  census(): Census {
+    const rows = this.rows();
+    const one = (query: string): number => this.sql.exec<{ n: number }>(query).one().n;
+    return {
+      blocks: rows.filter((r) => r.deleted_at === null).length,
+      deleted: rows.filter((r) => r.deleted_at !== null).length,
+      messages: one("SELECT COUNT(*) AS n FROM messages"),
+      ydocBytes: one("SELECT COALESCE(SUM(LENGTH(bytes)), 0) AS n FROM ydoc_updates"),
+      words: wordCount(rows),
+    };
+  }
 
   /** Replace everything in the room with `content`, all or nothing. */
   replaceContent(content: RoomContent): void {

@@ -73,10 +73,18 @@ Some views read **across** documents: DocList, WeekRecap, `folio_whats_new`, `fo
 - Cleo's routes read and write through `src/lib/cleoData.ts`, which has one implementation per backend. Her reply is saved with a token that outlives the stream; a plain Clerk session token lasts about a minute.
 
 ## Phase 5: data migration + cutover
-1. Write `scripts/convex-to-cloudflare.mjs`: read the Convex export, write D1 rows, with visits, then POST each document's blocks, messages and BlockNote Yjs rows (`space: "blocknote"` only) to an admin-only DocRoom import endpoint.
+1. Write `scripts/convex-to-cloudflare.mjs`: read the Convex export, write D1 rows, with visits, then POST each document's blocks, messages and BlockNote Yjs rows (`space: "blocknote"` only) to an admin-only DocRoom import endpoint. **Built (Dec 12).** The endpoint is off unless the `ADMIN_TOKEN` secret is set, and refuses a document that already has content unless told to replace it.
 2. **Do not migrate:** SuperDoc Yjs rows (unset `space`), `reactions` (dropped by Nae), `ydocRooms`, `presence`, `legacyBlocks`, `migrations` bookkeeping. The Convex export zip still holds them if ever needed.
 3. Dry run against a **preview** D1/DO namespace. Verify per-table row counts, then open 3 real documents and compare text with production.
-4. Cutover: a maintenance flag blocks writes on Convex → final export → import → flip `NEXT_PUBLIC_*` / service binding → smoke test.
+   - *Local rehearsal, Dec 12, with the Dec 5 backup:* 36 documents (35 with content, 1 never written in), 894 blocks + 412 deleted, 60 messages, 42 visits, 16,095 words. Every count matched. Opening all 35 live documents through the real Worker gave identical text in 685 of 687 blocks. The other two are an image caption and a blank line Convex already had out of date; nothing was lost.
+4. Cutover, with Nae present:
+   1. Close every Folio tab. Nae **pauses the Convex deployment** in its dashboard, so no stale tab can write (this replaces the planned maintenance flag).
+   2. Nae runs `npx convex export --prod --include-file-storage --path <zip>`.
+   3. Apply the migrations to `folio-db`, deploy `folio-api`, set its `ADMIN_TOKEN`.
+   4. Run the import script: `--out` and apply `d1.sql`, upload the screenshots, then `--api`. Counts must match.
+   5. Set `NEXT_PUBLIC_FOLIO_BACKEND=cloudflare` in the production build values and push. Smoke test against "Done when".
+   6. Delete `ADMIN_TOKEN`. Update each connected AI's link to `https://folio.adhdesigns.dev/mcp/<key>`.
+   - *To go back:* unpause Convex and remove the flag. Anything written on Cloudflare in between stays there and would have to be copied over by hand.
 5. **Keep the Convex deployment untouched (read-only) as the rollback for 1 week** after cutover. Then ask Nae to okay deleting it; she confirms the delete herself.
 
 ## Done when

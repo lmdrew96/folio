@@ -6,6 +6,7 @@ import {
   websocketToken,
   type AuthConfig,
 } from "./auth";
+import { importContent, isAdmin } from "./api/admin";
 import { displayName } from "./api/live";
 import { DOCUMENT_HEADER, MEMBER_HEADER, type Member } from "./docRoom";
 import { HttpError, json, type Ctx } from "./http";
@@ -14,6 +15,13 @@ import { purgeDeletedDocuments } from "./purge";
 import { matchRoute } from "./routes";
 
 export { DocRoom } from "./docRoom";
+
+declare global {
+  interface Env {
+    /** Secret, set only while importing from Convex (api/admin.ts). */
+    ADMIN_TOKEN?: string;
+  }
+}
 
 /**
  * folio-api: Folio's backend on Cloudflare (replacing Convex, see
@@ -39,6 +47,13 @@ export default {
 
       if (url.pathname === "/mcp" || url.pathname.startsWith("/mcp/")) {
         return await handleMcp({ db: env.DB, rooms: env.DOC_ROOM }, request);
+      }
+
+      const imported = url.pathname.match(/^\/admin\/documents\/([^/]+)\/content$/);
+      if (imported && request.method === "PUT") {
+        // A 404, as if it weren't there, which is how it is outside an import.
+        if (!(await isAdmin(request, env.ADMIN_TOKEN))) return json({ error: "Not found" }, 404);
+        return await importContent({ db: env.DB, rooms: env.DOC_ROOM }, request, decodeURIComponent(imported[1]));
       }
 
       const matched = matchRoute(request.method, url.pathname);

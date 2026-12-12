@@ -4,6 +4,7 @@ import * as Y from "yjs";
 import { BlockNoteEditor } from "@blocknote/core";
 import { yXmlFragmentToBlocks } from "@blocknote/core/yjs";
 import { attachRoomSync, type RoomCallbacks } from "../../../src/lib/roomSync";
+import { importContent, isAdmin } from "./api/admin";
 import { createReviewSheet, getAttribution, getDiff, listMessages, markVisited, sendMessage, weekRecap } from "./api/live";
 import { deleteDocument, revokeShare } from "./api/documents";
 import { createApiKey, revokeApiKey } from "./api/apiKeys";
@@ -403,5 +404,36 @@ describe("live routes", () => {
     expect(objects.size).toBe(0);
     const tables = (id: string) => rooms.at(id).storage.raw.prepare("SELECT name FROM sqlite_master").all().length;
     expect([tables("gone"), tables("recent") > 0]).toEqual([0, true]);
+  });
+
+  it("imports a document once, and never over something already written", async () => {
+    insertDoc("d1", "ana", 77);
+    const ydoc = new Y.Doc();
+    ydoc.getText("t").insert(0, "from Convex");
+    const at = { created_at: 5, last_edited_at: 6, author: "ana", author_name: "Ana", previous_content: null };
+    const content = {
+      blocks: [
+        { block_id: "a", position: 1.5, type: "paragraph", content: text("two words"), deleted_at: null, ...at },
+        { block_id: "b", position: 2, type: "paragraph", content: text("gone"), deleted_at: 9, ...at },
+      ],
+      messages: [{ id: "m1", author: "claude", author_name: null, kind: "chat", content: "hi", summary: null, created_at: 7 }],
+      update: btoa(String.fromCharCode(...Y.encodeStateAsUpdate(ydoc))),
+    };
+    const env = { db, rooms: rooms.rooms };
+    expect(await read(importContent(env, post(content), "d1"))).toMatchObject({ blocks: 1, deleted: 1, messages: 1, words: 2 });
+    expect(stored("d1")).toBe("from Convex");
+    // The desk gets the words and search text; "last edited" doesn't move.
+    expect(raw.prepare("SELECT updated_at, word_count FROM documents").get()).toEqual({ updated_at: 77, word_count: 2 });
+    await expect(importContent(env, post(content), "d1")).rejects.toThrow(/already has content/);
+    expect((await importContent(env, post({ ...content, replace: true }), "d1")).status).toBe(200);
+    await expect(importContent(env, post(content), "nope")).rejects.toThrow("Not found");
+  });
+
+  it("keeps the import shut without the exact token", async () => {
+    const offering = (token?: string) => new Request("https://api.test/x", token ? { headers: { Authorization: `Bearer ${token}` } } : {});
+    expect(await isAdmin(offering("s3cret"), "s3cret")).toBe(true);
+    for (const [offered, secret] of [["s3cret", undefined], ["", ""], ["wrong", "s3cret"], [undefined, "s3cret"]] as const) {
+      expect(await isAdmin(offering(offered), secret)).toBe(false);
+    }
   });
 });
