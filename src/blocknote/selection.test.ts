@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BlockNoteEditor, type PartialBlock } from "@blocknote/core";
-import { blockText } from "../../convex/blockMarkdown";
+import { blockText } from "../../workers/folio-api/src/blocks/markdown";
 import { blockPlainText, flatten, selectionText, toRows, type BnBlock } from "./rows";
 
 // Same rule as countWords in components/EditorToolbar.tsx.

@@ -1,7 +1,6 @@
 "use client";
 
-import { api } from "@convex/_generated/api";
-import type { Id } from "@convex/_generated/dataModel";
+import type { Id } from "@/lib/ids";
 import { useDropdownMenu } from "@/lib/useDropdownMenu";
 import { useKeepInViewport } from "@/lib/useKeepInViewport";
 import { flattenTree, type Folder } from "@/lib/folders";
@@ -23,7 +22,7 @@ export function MoveToFolder({
   const { open, setOpen, close, rootRef, triggerRef, onTriggerKeyDown, onPanelKeyDown } =
     useDropdownMenu();
   const panelRef = useKeepInViewport<HTMLDivElement>(open);
-  const moveToFolder = useFolioMutation(api.documents.moveToFolder);
+  const moveToFolder = useFolioMutation("documents:moveToFolder");
   const destinations = flattenTree(tree);
 
   const file = (target: Id<"folders"> | null) => {

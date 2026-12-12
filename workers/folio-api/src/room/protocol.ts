@@ -30,6 +30,21 @@ export const MAX_UPDATE_BYTES = 16 * 1024 * 1024;
 
 export type Person = { userId: string; displayName: string };
 
+/** Who last wrote a block, and when. */
+export type Attribution = { blockId: string; author?: string; authorName?: string; lastEditedAt: number };
+
+/** A turn in the conversation with Cleo. */
+export type MessageKind = "chat" | "reaction" | "check";
+export type Message = {
+  id: string;
+  author: string;
+  authorName?: string;
+  kind: MessageKind;
+  content: string;
+  summary?: string;
+  createdAt: number;
+};
+
 /** The editor's block rows after an edit settles. */
 export type ClientMessage = {
   t: "blocks";

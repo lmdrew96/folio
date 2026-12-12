@@ -1,9 +1,9 @@
-import type { Id } from "@convex/_generated/dataModel";
+import type { Id } from "@/lib/ids";
 
 /** Curated folder colors, stored by key so each theme can set its own shade
  *  (see --folio-folder-* in globals.css). The keys predate the Squid Ink
  *  theme and keep their old names so stored folders need no migration.
- *  Mirrored by COLOR_KEYS in convex/folders.ts. */
+ *  Mirrored by COLOR_KEYS in workers/folio-api/src/api/folders.ts. */
 export const FOLDER_COLORS = [
   { key: "poppy", name: "Coral" },
   { key: "indigo", name: "Ink blue" },

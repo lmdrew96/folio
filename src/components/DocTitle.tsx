@@ -1,15 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { api } from "@convex/_generated/api";
-import type { Id } from "@convex/_generated/dataModel";
+import type { Id } from "@/lib/ids";
 import { useFolioMutation, useFolioQuery } from "@/lib/folioData";
 
 /** The title field in the document header: a local draft that follows the
  *  server title whenever the field isn't focused. */
 export function DocTitleEditor({ documentId }: { documentId: Id<"documents"> }) {
-  const doc = useFolioQuery(api.documents.get, { documentId });
-  const rename = useFolioMutation(api.documents.rename);
+  const doc = useFolioQuery("documents:get", { documentId });
+  const rename = useFolioMutation("documents:rename");
   const [draft, setDraft] = useState("");
   const [focused, setFocused] = useState(false);
   const [syncedTitle, setSyncedTitle] = useState<string | null>(null);

@@ -1,6 +1,6 @@
 {
   "name": "folio",
-  "version": "0.83.0",
+  "version": "0.83.1",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -11,7 +11,7 @@
     "test": "vitest run",
     "cf:build": "opennextjs-cloudflare build",
     "cf:preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
-    "api:dev": "wrangler dev -c workers/folio-api/wrangler.jsonc",
+    "api:dev": "wrangler d1 migrations apply folio-db --local -c workers/folio-api/wrangler.jsonc && wrangler dev -c workers/folio-api/wrangler.jsonc --port 8787 --var CLERK_ISSUER:https://in-griffon-78.clerk.accounts.dev --var AUTHORIZED_PARTIES:http://localhost:3000",
     "api:typecheck": "tsc -p workers/folio-api && tsc -p workers/folio-api/tsconfig.test.json",
     "api:deploy": "wrangler deploy -c workers/folio-api/wrangler.jsonc"
   },
@@ -24,7 +24,6 @@
     "@mantine/core": "9.6.2",
     "@mantine/hooks": "9.6.2",
     "@tiptap/pm": "^3.26.1",
-    "convex": "^1.41.0",
     "diff": "^9.0.0",
     "docx": "^9.7.1",
     "jose": "^6.3.0",
@@ -40,7 +39,6 @@
     "yjs": "^13.6.33"
   },
   "devDependencies": {
-    "@edge-runtime/vm": "^5.0.0",
     "@opennextjs/cloudflare": "1.20.18",
     "@tailwindcss/postcss": "^4",
     "@tailwindcss/typography": "^0.5.20",
@@ -48,7 +46,6 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "babel-plugin-react-compiler": "1.0.0",
-    "convex-test": "^0.0.54",
     "esbuild": "^0.28.2",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",

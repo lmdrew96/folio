@@ -21,7 +21,8 @@ import {
   type Person,
   type RoomMessage,
 } from "./room/protocol";
-import { RefusedError, RoomStore, type Census, type Message, type MessageKind, type RoomContent } from "./room/store";
+import type { Attribution, Message, MessageKind } from "./room/protocol";
+import { RefusedError, RoomStore, type Census, type RoomContent } from "./room/store";
 import { writeSummary } from "./room/summary";
 
 /** Who a socket belongs to. The Worker sets this header only after verifying
@@ -36,9 +37,6 @@ export type Member = { userId: string; displayName: string | null; role: Role };
 const SUMMARY_DELAY_MS = 10_000;
 /** How often a room with deleted blocks checks whether it can forget them. */
 const MAINTENANCE_MS = 7 * 24 * 60 * 60 * 1000;
-
-/** Who wrote each block and when, for the editor's margin ticks. */
-export type Attribution = { blockId: string; author?: string; authorName?: string; lastEditedAt: number };
 
 /**
  * One live document: its Yjs log, block rows and conversation in its own

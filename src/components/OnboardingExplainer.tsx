@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { api } from "@convex/_generated/api";
-import type { Id } from "@convex/_generated/dataModel";
+import type { Id } from "@/lib/ids";
 import { folioClaudeLabel } from "@/lib/identity";
 import { useFolioQuery } from "@/lib/folioData";
 
@@ -14,7 +13,7 @@ const SEEN_KEY = "folio:onboarding:collaboratorExplainerSeen";
  *  across the whole app (not per-document — re-showing on every newly
  *  shared doc would cut against calm-by-default), then gone for good. */
 export function OnboardingExplainer({ documentId }: { documentId: Id<"documents"> }) {
-  const doc = useFolioQuery(api.documents.get, { documentId });
+  const doc = useFolioQuery("documents:get", { documentId });
   const [dismissed, setDismissed] = useState(() => {
     if (typeof window === "undefined") return false;
     return window.localStorage.getItem(SEEN_KEY) === "true";

@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useReducer, useRef, useState, type ReactNode } from "react";
-import { api } from "@convex/_generated/api";
-import type { Id } from "@convex/_generated/dataModel";
+import type { Id } from "@/lib/ids";
 import type { folioSchema } from "@/blocknote/schema";
 import { useRovingToolbar } from "@/lib/useRovingToolbar";
 import { useKeepInViewport } from "@/lib/useKeepInViewport";
@@ -257,8 +256,8 @@ function WordReadout({
   wordCount: number;
   selectedWordCount: number;
 }) {
-  const doc = useFolioQuery(api.documents.get, { documentId });
-  const setWordGoal = useFolioMutation(api.documents.setWordGoal);
+  const doc = useFolioQuery("documents:get", { documentId });
+  const setWordGoal = useFolioMutation("documents:setWordGoal");
   const minutes = Math.max(1, Math.ceil(wordCount / WORDS_PER_MINUTE));
   const words =
     selectedWordCount > 0

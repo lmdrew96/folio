@@ -31,8 +31,6 @@ const APP_VERSION =
 // reach `next build`, so these are the fallback. Locally, .env.local is loaded
 // first and its dev values win. Keep in sync with `vars` in wrangler.jsonc.
 const PROD_PUBLIC = {
-  NEXT_PUBLIC_CONVEX_URL: "https://utmost-jackal-339.convex.cloud",
-  NEXT_PUBLIC_CONVEX_SITE_URL: "https://utmost-jackal-339.convex.site",
   NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: "pk_live_Y2xlcmsuZm9saW8uYWRoZGVzaWducy5kZXYk",
 };
 
@@ -40,19 +38,9 @@ const nextConfig: NextConfig = {
   reactCompiler: true,
   env: {
     NEXT_PUBLIC_APP_VERSION: APP_VERSION,
-    NEXT_PUBLIC_CONVEX_URL:
-      process.env.NEXT_PUBLIC_CONVEX_URL ?? PROD_PUBLIC.NEXT_PUBLIC_CONVEX_URL,
-    NEXT_PUBLIC_CONVEX_SITE_URL:
-      process.env.NEXT_PUBLIC_CONVEX_SITE_URL ??
-      PROD_PUBLIC.NEXT_PUBLIC_CONVEX_SITE_URL,
     NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY:
       process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ??
       PROD_PUBLIC.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY,
-    // Production builds run on folio-api. `next dev` stays on the dev Convex
-    // deployment until the Convex code is removed.
-    ...(process.env.NODE_ENV === "production" && {
-      NEXT_PUBLIC_FOLIO_BACKEND: "cloudflare",
-    }),
   },
 };
 

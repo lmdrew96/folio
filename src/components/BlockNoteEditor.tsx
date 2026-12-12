@@ -2,9 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@clerk/nextjs";
-import { useConvex, useMutation } from "convex/react";
-import { ConvexClient } from "convex/browser";
-import { ConvexError } from "convex/values";
 import { useTheme } from "next-themes";
 import * as Y from "yjs";
 import { yUndoPluginKey } from "y-prosemirror";
@@ -12,10 +9,8 @@ import { withCollaboration, YUndoExtension } from "@blocknote/core/yjs";
 import { useCreateBlockNote } from "@blocknote/react";
 import { BlockNoteView } from "@blocknote/mantine";
 import "@blocknote/mantine/style.css";
-import { api } from "@convex/_generated/api";
-import type { Id } from "@convex/_generated/dataModel";
+import type { Id } from "@/lib/ids";
 import { folioSchema, FolioFormattingToolbar } from "@/blocknote/schema";
-import { attachConvexSync, type SyncHandle } from "@/lib/convexProvider";
 import { attachRoomSync, type RoomHandle } from "@/lib/roomSync";
 import { registerPendingSaveFlush } from "@/lib/pendingSave";
 import { fontCssValue } from "@/lib/fonts";
@@ -25,7 +20,6 @@ import {
   selectionText,
   toTipTapDoc,
   flatten,
-  rowsToBlocks,
   toRows,
   type BnBlock,
 } from "@/blocknote/rows";
@@ -37,14 +31,12 @@ import {
   type BlockAttribution,
 } from "@/blocknote/extensions";
 import { countWords, EditorToolbar, OutlineRail, type OutlineHeading } from "./EditorToolbar";
-import { ON_CLOUDFLARE, openRoomSocket, refetchLive, setPresence, useFolioQuery } from "@/lib/folioData";
+import { openRoomSocket, refetchLive, setPresence, useFolioQuery } from "@/lib/folioData";
 
 /** Where BlockNote keeps the document inside its Y.Doc. */
 const FRAGMENT = "blocknote";
 /** Quiet time after an edit before the derived block rows are rebuilt. */
 const EXTRACT_DEBOUNCE_MS = 1000;
-/** How long to wait before re-claiming a room another tab is still creating. */
-const CLAIM_RETRY_MS = 2000;
 /** Longest the update toast waits for edits to finish saving. */
 const SAVE_WAIT_MS = 30_000;
 /** Whether the outline rail beside the page is shown (per device). */
@@ -53,14 +45,10 @@ const OUTLINE_KEY = "folio:outline:visible";
 type Connection = "connecting" | "synced" | "degraded" | "failed";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const codeOf = (e: unknown) =>
-  e instanceof ConvexError ? (e.data as { code?: string } | undefined)?.code : undefined;
 
 /**
- * A document edited in BlockNote. Its Y.Doc lives in Convex (convex/ydoc.ts,
- * `space: "blocknote"`), synced on the page by src/lib/convexProvider.ts; or,
- * behind the backend switch (src/lib/folioData.ts), in the document's DocRoom
- * on Cloudflare, synced by src/lib/roomSync.ts.
+ * A document edited in BlockNote. Its Y.Doc lives in the document's DocRoom
+ * (workers/folio-api), synced on the page by src/lib/roomSync.ts.
  * This component also:
  *   - rebuilds the derived `blocks` rows after local edits settle, keyed by
  *     BlockNote's own block ids, so the diff panel, attribution, Cleo and the
@@ -72,13 +60,9 @@ const codeOf = (e: unknown) =>
 export function BlockNoteEditor({ documentId }: { documentId: Id<"documents"> }) {
   const { getToken } = useAuth();
   const { resolvedTheme } = useTheme();
-  const convex = useConvex();
-  const claimRoom = useMutation(api.ydoc.claimRoom);
-  const reconcile = useMutation(api.blocks.reconcile);
-  const meta = useFolioQuery(api.documents.get, { documentId });
+  const meta = useFolioQuery("documents:get", { documentId });
 
   const [ydoc] = useState(() => new Y.Doc());
-  const [claimToken] = useState(() => crypto.randomUUID());
   const editor = useCreateBlockNote(
     withCollaboration({
       schema: folioSchema,
@@ -147,15 +131,13 @@ export function BlockNoteEditor({ documentId }: { documentId: Id<"documents"> })
         extractAgain.current = false;
         try {
           const blocks = toRows(editor.document as unknown as BnBlock[]);
-          if (!ON_CLOUDFLARE) await reconcile({ documentId, blocks, source: "blocknote" });
-          else if (room.current) await room.current.saveBlocks(blocks);
+          if (room.current) await room.current.saveBlocks(blocks);
           extractFailed.current = false;
         } catch (e) {
           extractFailed.current = true;
           // The Y.Doc (the real content) is unaffected; the rows catch up on
           // the next edit or reconnect. Logged, not surfaced — nothing the writer can do.
-          const code = codeOf(e);
-          console.error(`Folio: block extraction failed${code ? ` (${code})` : ""}`, e);
+          console.error("Folio: block extraction failed", e);
         }
       } while (extractAgain.current);
     })();
@@ -164,7 +146,7 @@ export function BlockNoteEditor({ documentId }: { documentId: Id<"documents"> })
     } finally {
       extracting.current = null;
     }
-  }, [documentId, editor, reconcile]);
+  }, [editor]);
 
   const scheduleExtract = useCallback(() => {
     clearTimeout(extractTimer.current);
@@ -195,17 +177,14 @@ export function BlockNoteEditor({ documentId }: { documentId: Id<"documents"> })
   }, [editor, scheduleExtract]);
 
   // ---- open ----
-  const fetchToken = useCallback(async () => (await getToken({ template: "convex" })) ?? null, [getToken]);
-
   const setState = useCallback((state: Connection) => {
     console.debug(`Folio: BlockNote sync ${connectionRef.current} → ${state}`);
     connectionRef.current = state;
     setConnection(state);
   }, []);
 
-  // On Cloudflare: one socket to the document's room.
+  // One socket to the document's room.
   useEffect(() => {
-    if (!ON_CLOUDFLARE) return;
     const handle = attachRoomSync({
       ydoc,
       openSocket: async () => {
@@ -244,73 +223,6 @@ export function BlockNoteEditor({ documentId }: { documentId: Id<"documents"> })
     };
   }, [documentId, editor, extract, getToken, setState, ydoc]);
 
-  // On Convex: claim the room, then sync.
-  useEffect(() => {
-    if (ON_CLOUDFLARE) return;
-    let cancelled = false;
-    let sync: SyncHandle | null = null;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const open = async () => {
-      try {
-        const mode = await claimRoom({ documentId, claimToken, space: "blocknote" });
-        if (cancelled) return;
-        if (mode === "wait") {
-          timer = setTimeout(() => void open(), CLAIM_RETRY_MS);
-          return;
-        }
-        // A BlockNote document with rows but no Y.Doc yet was written
-        // server-side (a review sheet, documents.createReviewSheet): its first
-        // opener builds the Y.Doc from them. Fetched before syncing so it's
-        // in place before anything can be typed or extracted.
-        const seed =
-          mode === "create"
-            ? await convex.query(api.blocks.list, { documentId })
-            : [];
-        if (cancelled) return;
-        const client = new ConvexClient(process.env.NEXT_PUBLIC_CONVEX_URL!);
-        client.setAuth(fetchToken);
-        sync = attachConvexSync({
-          client,
-          documentId,
-          space: "blocknote",
-          ydoc,
-          callbacks: {
-            onSynced: () => {
-              setState("synced");
-              if (synced.current) return;
-              synced.current = true;
-              if (seed.length && ydoc.getXmlFragment(FRAGMENT).length === 0) {
-                // Block ids are kept, so the extraction this triggers leaves
-                // the rows (and their author) as they are.
-                editor.replaceBlocks(editor.document, rowsToBlocks(seed) as Parameters<typeof editor.replaceBlocks>[1]);
-              }
-              setLiveBlocks(editor.document as unknown as BnBlock[]);
-            },
-            onDegraded: () => setState("degraded"),
-            onFailed: (detail) => {
-              console.error("Folio: BlockNote sync failed", detail);
-              setState("failed");
-            },
-          },
-          onSaveStatus: ({ unpushed: u }) => {
-            unpushed.current = u;
-          },
-        });
-      } catch (e) {
-        console.error("Folio: couldn't open the BlockNote room", e);
-        if (!cancelled) setOpenError("This document couldn't be opened.");
-      }
-    };
-    void open();
-
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-      // Sends any edits still waiting before closing the connection.
-      void sync?.destroy();
-    };
-  }, [claimRoom, claimToken, convex, documentId, editor, fetchToken, setState, ydoc]);
-
   // Closing or reloading the tab can't wait for a save, so it asks instead.
   useEffect(() => {
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
@@ -345,7 +257,7 @@ export function BlockNoteEditor({ documentId }: { documentId: Id<"documents"> })
   );
 
   // ---- attribution: block rows (who/when) → the editor's ticks ----
-  const rows = useFolioQuery(api.blocks.list, { documentId });
+  const rows = useFolioQuery("blocks:list", { documentId });
   useEffect(() => {
     if (!rows) return;
     const map = new Map<string, BlockAttribution>();
@@ -445,7 +357,7 @@ export function BlockNoteEditor({ documentId }: { documentId: Id<"documents"> })
           >
             <BlockNoteView
               editor={editor}
-              editable={!ON_CLOUDFLARE || opened}
+              editable={opened}
               theme={resolvedTheme === "dark" ? "dark" : "light"}
               formattingToolbar={false}
             >

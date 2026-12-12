@@ -3,10 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { Authenticated, AuthLoading } from "convex/react";
-import { UserButton, useAuth } from "@clerk/nextjs";
-import { api } from "@convex/_generated/api";
-import type { Id } from "@convex/_generated/dataModel";
+import { ClerkLoading, Show, UserButton } from "@clerk/nextjs";
+import type { Id } from "@/lib/ids";
 import { DiffPanel } from "@/components/DiffPanel";
 import { ClaudeReaction } from "@/components/ClaudeReaction";
 import { ResizableDock } from "@/components/ResizableDock";
@@ -29,7 +27,7 @@ const BlockNoteEditor = dynamic(
 /** Owner-only "Share" entry point in the header — hidden entirely for an
  *  editor viewing a shared document. */
 function ShareControl({ documentId }: { documentId: Id<"documents"> }) {
-  const doc = useFolioQuery(api.documents.get, { documentId });
+  const doc = useFolioQuery("documents:get", { documentId });
   const [open, setOpen] = useState(false);
 
   if (doc?.role !== "owner") return null;
@@ -56,11 +54,7 @@ function PanelToggle({
   documentId: Id<"documents">;
   onClick: () => void;
 }) {
-  const { userId } = useAuth();
-  const diff = useFolioQuery(
-    api.diff.diffSince,
-    userId ? { documentId, userId } : "skip",
-  );
+  const diff = useFolioQuery("diff:diffSince", { documentId });
   const total = diff
     ? diff.added.length + diff.edited.length + diff.deleted.length
     : 0;
@@ -96,7 +90,7 @@ function PanelToggle({
 }
 
 function DocBody({ documentId }: { documentId: Id<"documents"> }) {
-  const doc = useFolioQuery(api.documents.get, { documentId });
+  const doc = useFolioQuery("documents:get", { documentId });
   if (doc === null) {
     return (
       <div className="mx-auto w-full max-w-3xl px-6 py-16">
@@ -128,7 +122,7 @@ function DocBody({ documentId }: { documentId: Id<"documents"> }) {
  *  open a document, so the changes panel works without a manual first
  *  "Mark caught up". Renders nothing. */
 function VisitBaseline({ documentId }: { documentId: Id<"documents"> }) {
-  const ensureVisited = useFolioMutation(api.diff.ensureVisited);
+  const ensureVisited = useFolioMutation("diff:ensureVisited");
   useEffect(() => {
     ensureVisited({ documentId }).catch((e: unknown) =>
       console.error("Folio: couldn't set the changes baseline", e),
@@ -162,31 +156,30 @@ export function DocWorkspace({ documentId }: { documentId: Id<"documents"> }) {
           >
             Folio
           </Link>
-          <Authenticated>
+          <Show when="signed-in">
             <DocTitleEditor documentId={documentId} />
-          </Authenticated>
+          </Show>
         </div>
         <div className="flex items-center gap-1">
-          <Authenticated>
+          <Show when="signed-in">
             <PresenceBadge documentId={documentId} />
             <ShareControl documentId={documentId} />
             <PanelToggle
               documentId={documentId}
               onClick={() => setPanelOpen(true)}
             />
-          </Authenticated>
+          </Show>
           <ThemeToggle />
           <UserButton />
         </div>
       </header>
 
-      <AuthLoading>
+      <ClerkLoading>
         <p className="px-6 py-10 text-muted">Loading…</p>
-      </AuthLoading>
-      <Authenticated>
-        {/* Editor + diff panel mount only once Convex auth is confirmed, so the
-            first blocks/diff query results are always authenticated — no
-            empty-then-real race on load. */}
+      </ClerkLoading>
+      <Show when="signed-in">
+        {/* Editor + diff panel mount only once Clerk has confirmed the session, so
+            their first requests are always authenticated. */}
         <VisitBaseline documentId={documentId} />
         <div className="flex min-h-0 flex-1">
           <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -244,7 +237,7 @@ export function DocWorkspace({ documentId }: { documentId: Id<"documents"> }) {
             </aside>
           </div>
         )}
-      </Authenticated>
+      </Show>
     </div>
   );
 }

@@ -2,12 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@clerk/nextjs";
-import { api } from "@convex/_generated/api";
-import type { Id } from "@convex/_generated/dataModel";
+import type { Id } from "@/lib/ids";
 import { Markdown } from "@/components/Markdown";
 import { folioClaudeLabel } from "@/lib/identity";
 import { relativeTime } from "@/lib/time";
-import { useFolioMutation, useFolioQuery, useUploadApplicationImage } from "@/lib/folioData";
+import { useFolioMutation, useFolioQuery, uploadApplicationImage } from "@/lib/folioData";
 
 /** Who a shared thread turn reads as: Cleo, "You" (the viewer), or another
  *  collaborator by their denormalized display name. */
@@ -31,8 +30,8 @@ export function ClaudeReaction({ documentId }: { documentId: Id<"documents"> }) 
 
   // Reactive — a freshly-sent message or streamed reply lands here the moment
   // it's persisted, for either side of the conversation.
-  const history = useFolioQuery(api.messages.history, { documentId }) ?? [];
-  const sendMessage = useFolioMutation(api.messages.send);
+  const history = useFolioQuery("messages:history", { documentId }) ?? [];
+  const sendMessage = useFolioMutation("messages:send");
 
   const [draft, setDraft] = useState("");
   const [streaming, setStreaming] = useState<{ mode: Mode; text: string } | null>(null);
@@ -263,10 +262,9 @@ function ApplicationStrip({
   checking: boolean;
   onCheck: () => void;
 }) {
-  const app = useFolioQuery(api.documents.application, { documentId });
-  const uploadImage = useUploadApplicationImage(documentId);
-  const save = useFolioMutation(api.documents.setApplication);
-  const clear = useFolioMutation(api.documents.clearApplication);
+  const app = useFolioQuery("documents:application", { documentId });
+  const save = useFolioMutation("documents:setApplication");
+  const clear = useFolioMutation("documents:clearApplication");
 
   const [editing, setEditing] = useState(false);
   const [prompt, setPrompt] = useState("");
@@ -324,9 +322,9 @@ function ApplicationStrip({
     setSaving(true);
     setProblem(null);
     try {
-      let imageId: Id<"_storage"> | null | undefined = dropSaved ? null : undefined;
-      if (image) imageId = await uploadImage(image);
-      await save({ documentId, prompt, wordLimit, imageId });
+      let imageKey: string | null | undefined = dropSaved ? null : undefined;
+      if (image) imageKey = await uploadApplicationImage(documentId, image);
+      await save({ documentId, prompt, wordLimit, imageKey });
       setEditing(false);
       onCheck();
     } catch (e) {

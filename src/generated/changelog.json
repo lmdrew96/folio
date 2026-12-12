@@ -1,6 +1,11 @@
 [
   {
-    "hash": "a0bdfce",
+    "hash": "133134e",
+    "date": "2026-12-12",
+    "subject": "v0.83.1: remove Convex from the app and run local development on folio-api"
+  },
+  {
+    "hash": "9abc436",
     "date": "2026-12-12",
     "subject": "v0.83.0: run Folio on its own Cloudflare backend instead of Convex"
   },
@@ -43,10 +48,5 @@
     "hash": "f559a52",
     "date": "2026-12-05",
     "subject": "v0.77.3: add the Convex to Cloudflare migration spec"
-  },
-  {
-    "hash": "29769da",
-    "date": "2026-12-05",
-    "subject": "v0.77.2: bind the Folio app to folio-api"
   }
 ]

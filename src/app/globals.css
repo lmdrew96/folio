@@ -36,7 +36,7 @@
   --folio-attr-nae: var(--folio-coral); /* any human writer (Nae or a collaborator) */
   --folio-attr-sibling: var(--folio-ink-blue); /* Claude siblings (Cleo, Coru, …) */
 
-  /* Folder colors. The stored keys (src/lib/folders.ts, convex/folders.ts)
+  /* Folder colors. The stored keys (src/lib/folders.ts)
      predate this theme, so they keep their old names: poppy → coral,
      indigo → ink-blue, herbs → sea-green, usugaki → sand, violet → lilac-grey,
      mecca → kelp. Light mode takes deeper shades so the dots read on Mist. */

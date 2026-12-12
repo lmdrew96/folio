@@ -1,6 +1,6 @@
 import { resolveAccess } from "../access";
 import { badRequest, json, noContent, notFound, optStr, readBody, str, type Ctx } from "../http";
-import type { MessageKind } from "../room/store";
+import type { MessageKind } from "../room/protocol";
 import { CLEO, lastVisit, visitStatement } from "./visits";
 
 /** What the app's Cleo routes (src/app/api/cleo) read and write, on behalf of

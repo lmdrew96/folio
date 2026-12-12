@@ -1,9 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useAuth } from "@clerk/nextjs";
-import { api } from "@convex/_generated/api";
-import type { Id } from "@convex/_generated/dataModel";
+import type { Id } from "@/lib/ids";
 import { useFolioMutation, useFolioQuery } from "@/lib/folioData";
 import { relativeTime } from "@/lib/time";
 import { Markdown } from "@/components/Markdown";
@@ -87,15 +85,10 @@ function Row({ item, kind }: { item: Item; kind: keyof typeof KINDS }) {
 }
 
 export function DiffPanel({ documentId }: { documentId: Id<"documents"> }) {
-  // Each collaborator gets their own watermark — visits is keyed
-  // (documentId, userId), so this must be the caller's own Clerk id, not a
-  // shared "nae" literal (that would collapse everyone onto one watermark).
-  const { userId } = useAuth();
-  const diff = useFolioQuery(
-    api.diff.diffSince,
-    userId ? { documentId, userId } : "skip",
-  );
-  const markVisited = useFolioMutation(api.diff.markVisited);
+  // Each collaborator has their own "last looked" mark; folio-api uses the
+  // signed-in person's.
+  const diff = useFolioQuery("diff:diffSince", { documentId });
+  const markVisited = useFolioMutation("diff:markVisited");
   const [marking, setMarking] = useState(false);
 
   const total = diff
@@ -103,10 +96,9 @@ export function DiffPanel({ documentId }: { documentId: Id<"documents"> }) {
     : 0;
 
   const caughtUp = async () => {
-    if (!userId) return;
     setMarking(true);
     try {
-      await markVisited({ documentId, userId });
+      await markVisited({ documentId });
     } finally {
       setMarking(false);
     }

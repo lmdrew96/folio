@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { api } from "@convex/_generated/api";
-import type { Id } from "@convex/_generated/dataModel";
+import type { Id } from "@/lib/ids";
 import { useDropdownMenu } from "@/lib/useDropdownMenu";
 import { useKeepInViewport } from "@/lib/useKeepInViewport";
 import { dragSource, useFilingDrop } from "@/lib/dragFiling";
@@ -113,9 +112,9 @@ function FolderActions({
     useDropdownMenu();
   const panelRef = useKeepInViewport<HTMLDivElement>(open);
   const [mode, setMode] = useState<"main" | "move" | "delete">("main");
-  const setColor = useFolioMutation(api.folders.setColor);
-  const move = useFolioMutation(api.folders.move);
-  const remove = useFolioMutation(api.folders.remove);
+  const setColor = useFolioMutation("folders:setColor");
+  const move = useFolioMutation("folders:move");
+  const remove = useFolioMutation("folders:remove");
 
   // Swapping the panel's contents unmounts the focused item — put focus on
   // the new first item so keyboard users aren't dropped onto <body>.
@@ -350,8 +349,8 @@ export function FolderSidebar({
   sort: FolderSort;
   onSortChange: (sort: FolderSort) => void;
 }) {
-  const create = useFolioMutation(api.folders.create);
-  const rename = useFolioMutation(api.folders.rename);
+  const create = useFolioMutation("folders:create");
+  const rename = useFolioMutation("folders:rename");
   const [renamingId, setRenamingId] = useState<Id<"folders"> | null>(null);
   // Where a pending "new folder" name field is showing: null = top level.
   const [creatingIn, setCreatingIn] = useState<Id<"folders"> | null | undefined>(undefined);

@@ -1,16 +1,12 @@
 import { auth } from "@clerk/nextjs/server";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import type Anthropic from "@anthropic-ai/sdk";
-import { ConvexHttpClient } from "convex/browser";
-import { api } from "@convex/_generated/api";
-import type { Id } from "@convex/_generated/dataModel";
 import type { ReactionPayload } from "../../workers/folio-api/src/blocks/cleo";
-import { ON_CLOUDFLARE } from "./backend";
 
 /**
- * What Cleo's routes read and write, server-side, from whichever backend this
- * build uses (src/lib/backend.ts). Everything runs as the signed-in person, so
- * Cleo can only see what they can open.
+ * What Cleo's routes read and write, server-side, through folio-api.
+ * Everything runs as the signed-in person, so Cleo can only see what they can
+ * open.
  */
 export type { ReactionPayload };
 export type MessageRow = { author: string; authorName?: string; content: string };
@@ -42,22 +38,18 @@ export type CleoData = {
 /** Longest a reply can take to write and still be saved at the end. */
 const TOKEN_SECONDS = 600;
 
-/** The backend as the signed-in person, or null when there's no session. */
+/** Cleo's data as the signed-in person, or null when there's no session. */
 export const cleoData = async (): Promise<CleoData | null> => {
   const { getToken } = await auth();
-  if (ON_CLOUDFLARE) {
-    // Asked for with its own expiry: the plain session token lasts a minute,
-    // and a reply is saved after it has finished streaming.
-    const token = await getToken({ expiresInSeconds: TOKEN_SECONDS });
-    return token ? onCloudflare(token) : null;
-  }
-  const token = await getToken({ template: "convex" });
-  return token ? onConvex(token) : null;
+  // Asked for with its own expiry: the plain session token lasts a minute,
+  // and a reply is saved after it has finished streaming.
+  const token = await getToken({ expiresInSeconds: TOKEN_SECONDS });
+  return token ? fromFolioApi(token) : null;
 };
 
 const NOTHING: ReactionPayload = { hasChanges: false, firstLook: false, added: [], edited: [], deleted: [] };
 
-const onCloudflare = async (token: string): Promise<CleoData> => {
+const fromFolioApi = async (token: string): Promise<CleoData> => {
   const { env } = await getCloudflareContext({ async: true });
   const folioApi = env.FOLIO_API;
   if (!folioApi) throw new Error("The FOLIO_API service binding is missing on this deploy");
@@ -105,34 +97,6 @@ const onCloudflare = async (token: string): Promise<CleoData> => {
     saveReply: async (id, reply) => {
       const res = await call(`${doc(id)}/cleo/replies`, reply);
       if (!res.ok) throw new Error(`Saving Cleo's reply failed (${res.status}): ${await res.text()}`);
-    },
-  };
-};
-
-const onConvex = (token: string): CleoData => {
-  const convex = new ConvexHttpClient(process.env.NEXT_PUBLIC_CONVEX_URL!);
-  convex.setAuth(token);
-  const doc = (id: string) => ({ documentId: id as Id<"documents"> });
-
-  return {
-    context: async (id) => {
-      const [payload, history] = await Promise.all([
-        convex.query(api.diff.reactionPayload, doc(id)),
-        convex.query(api.messages.history, { ...doc(id), limit: 40 }),
-      ]);
-      return { asOf: Date.now(), payload, history };
-    },
-    application: async (id) => {
-      const check = await convex.query(api.documents.applicationCheck, doc(id));
-      if (!check) return null;
-      const { imageUrl, ...rest } = check;
-      return { ...rest, image: imageUrl ? { type: "url", url: imageUrl } : null };
-    },
-    reviewSources: (documentIds) =>
-      convex.query(api.documents.reviewSources, { documentIds: documentIds as Id<"documents">[] }),
-    saveReply: async (id, { content, kind, summary, seenAt }) => {
-      await convex.mutation(api.messages.recordReply, { ...doc(id), content, kind, summary });
-      if (seenAt !== undefined) await convex.mutation(api.diff.markVisited, { ...doc(id), userId: "claude" });
     },
   };
 };

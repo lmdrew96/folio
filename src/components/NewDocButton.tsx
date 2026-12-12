@@ -2,8 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { api } from "@convex/_generated/api";
-import type { Id } from "@convex/_generated/dataModel";
+import type { Id } from "@/lib/ids";
 import { useFolioMutation } from "@/lib/folioData";
 
 /** Creates a fresh document and drops the writer straight into it — filed
@@ -15,7 +14,7 @@ export function NewDocButton({
   className?: string;
   folderId?: Id<"folders">;
 }) {
-  const create = useFolioMutation(api.documents.create);
+  const create = useFolioMutation("documents:create");
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);

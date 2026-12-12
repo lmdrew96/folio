@@ -2,8 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { api } from "@convex/_generated/api";
-import type { Id } from "@convex/_generated/dataModel";
+import type { Id } from "@/lib/ids";
 import { useFolioQuery } from "@/lib/folioData";
 import { useKeepInViewport } from "@/lib/useKeepInViewport";
 
@@ -23,7 +22,7 @@ const weekStart = (): number => {
 export function WeekRecap({ folderName }: { folderName: (id: Id<"folders">) => string | undefined }) {
   const [since, setSince] = useState<number | null>(null);
   const open = since !== null;
-  const recap = useFolioQuery(api.documents.weekRecap, open ? { since } : "skip");
+  const recap = useFolioQuery("documents:weekRecap", open ? { since } : "skip");
   const ref = useRef<HTMLDivElement>(null);
   const panelRef = useKeepInViewport<HTMLDivElement>(open);
 

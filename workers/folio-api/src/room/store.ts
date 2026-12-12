@@ -1,3 +1,4 @@
+import type { Message, MessageKind } from "./protocol";
 import * as Y from "yjs";
 import {
   computePositions,
@@ -67,7 +68,6 @@ export class RefusedError extends Error {
   }
 }
 
-export type MessageKind = "chat" | "reaction" | "check";
 type MessageRow = {
   id: string;
   author: string;
@@ -76,15 +76,6 @@ type MessageRow = {
   content: string;
   summary: string | null;
   created_at: number;
-};
-export type Message = {
-  id: string;
-  author: string;
-  authorName?: string;
-  kind: MessageKind;
-  content: string;
-  summary?: string;
-  createdAt: number;
 };
 
 /** What a room writes to D1 after edits, for views that span documents. */

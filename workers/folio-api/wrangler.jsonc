@@ -1,6 +1,6 @@
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
-  // Folio's backend on Cloudflare (replacing Convex). A separate Worker from
+  // Folio's backend. A separate Worker from
   // the OpenNext app, which reaches it through a service binding.
   "name": "folio-api",
   "main": "src/index.ts",
@@ -30,10 +30,8 @@
     }
   ],
   "r2_buckets": [{ "binding": "FILES", "bucket_name": "folio-files" }],
-  // Public values only. For local dev, override both in a .dev.vars file
-  // (gitignored) with the dev Clerk instance:
-  //   CLERK_ISSUER=https://in-griffon-78.clerk.accounts.dev
-  //   AUTHORIZED_PARTIES=http://localhost:3000
+  // Public values only. `pnpm api:dev` overrides both for localhost and the
+  // dev Clerk instance.
   "vars": {
     "CLERK_ISSUER": "https://clerk.folio.adhdesigns.dev",
     "AUTHORIZED_PARTIES": "https://folio.adhdesigns.dev"

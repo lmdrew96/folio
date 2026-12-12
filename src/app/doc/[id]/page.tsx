@@ -1,5 +1,5 @@
 import { DocWorkspace } from "@/components/DocWorkspace";
-import type { Id } from "@convex/_generated/dataModel";
+import type { Id } from "@/lib/ids";
 
 export default async function DocPage({
   params,

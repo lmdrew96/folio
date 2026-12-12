@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blockMarkdown } from "../../convex/blockMarkdown";
+import { blockMarkdown } from "../../workers/folio-api/src/blocks/markdown";
 import { rowsToBlocks, toRows, type BnBlock, type BnPartial } from "./rows";
 
 const text = (t: string, styles: Record<string, unknown> = {}) => ({ type: "text" as const, text: t, styles });

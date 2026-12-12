@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Authenticated, Unauthenticated, AuthLoading } from "convex/react";
-import { SignInButton, UserButton } from "@clerk/nextjs";
+import { ClerkLoading, Show, SignInButton, UserButton } from "@clerk/nextjs";
 import { DocList } from "./DocList";
 import { ThemeToggle } from "./ThemeToggle";
 import { ChangeLog } from "./ChangeLog";
@@ -19,7 +18,7 @@ export function HomeScreen() {
         </span>
         <div className="flex items-center gap-1">
           <ChangeLog />
-          <Authenticated>
+          <Show when="signed-in">
             <button
               type="button"
               onClick={() => setConnectOpen(true)}
@@ -32,21 +31,21 @@ export function HomeScreen() {
                 <path d="M12 22v-5M9 8V2M15 8V2M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z" />
               </svg>
             </button>
-          </Authenticated>
+          </Show>
           <ThemeToggle />
-          <Authenticated>
+          <Show when="signed-in">
             <UserButton />
-          </Authenticated>
+          </Show>
         </div>
       </header>
 
-      <AuthLoading>
+      <ClerkLoading>
         <p className="flex-1 px-6 py-16 text-center text-muted">
           Loading…
         </p>
-      </AuthLoading>
+      </ClerkLoading>
 
-      <Unauthenticated>
+      <Show when="signed-out">
         <main className="flex flex-1 flex-col items-center justify-center gap-6 px-6 text-center">
           <div className="space-y-3">
             <h1 className="font-serif text-5xl text-foreground">Folio</h1>
@@ -61,14 +60,14 @@ export function HomeScreen() {
             </button>
           </SignInButton>
         </main>
-      </Unauthenticated>
+      </Show>
 
-      <Authenticated>
+      <Show when="signed-in">
         <main className="flex flex-1 flex-col">
           <DocList />
         </main>
         {connectOpen && <ConnectAIDialog onClose={() => setConnectOpen(false)} />}
-      </Authenticated>
+      </Show>
     </div>
   );
 }

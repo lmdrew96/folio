@@ -3,8 +3,7 @@
 # (preview.folio.adhdesigns.dev), the Cloudflare-backend preview from CF 2b.
 #
 # It builds in a fresh git worktree rather than this folder on purpose: a
-# local .env.local holds development values (dev Clerk keys, the dev Convex
-# deployment), and Next compiles NEXT_PUBLIC_* values into the bundle at build
+# local .env.local holds development values (dev Clerk keys), and Next compiles NEXT_PUBLIC_* values into the bundle at build
 # time, so building here would ship the preview pointed at dev. The public
 # values come from wrangler.jsonc's env.preview.vars instead, so there's one
 # place to change them. Commit first: only HEAD is deployed.
@@ -29,10 +28,6 @@ eval "$(node -e '
     if (k.startsWith("NEXT_PUBLIC_")) console.log(`export ${k}=${JSON.stringify(v)}`);
   }
 ')"
-if [[ "${NEXT_PUBLIC_FOLIO_BACKEND:-}" != "cloudflare" ]]; then
-  echo "env.preview.vars must set NEXT_PUBLIC_FOLIO_BACKEND=cloudflare" >&2
-  exit 1
-fi
 
 pnpm cf:build
 npx wrangler deploy --env preview

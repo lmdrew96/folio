@@ -4,7 +4,7 @@
  * Under BlockNote the Y.Doc is the source of truth and `blocks` is a derived
  * copy, kept so the diff panel, attribution, Cleo and the MCP door keep
  * reading the TipTap-shaped JSON they already understand (see
- * convex/blockMarkdown.ts). Unlike SuperDoc there's no projection to parse:
+ * workers/folio-api/src/blocks/markdown.ts). Unlike SuperDoc there's no projection to parse:
  * every BlockNote block — nested list items included — already has its own
  * stable id and structured content, so each one maps straight to one row.
  *

@@ -2,8 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { api } from "@convex/_generated/api";
-import type { Id } from "@convex/_generated/dataModel";
+import type { Id } from "@/lib/ids";
 import { relativeTime } from "@/lib/time";
 import { NewDocButton } from "./NewDocButton";
 import { ReviewSheetButton } from "./ReviewSheetButton";
@@ -96,7 +95,7 @@ function DeleteControl({
   title: string;
   onDeleted: (documentId: Id<"documents">, title: string) => void;
 }) {
-  const remove = useFolioMutation(api.documents.remove);
+  const remove = useFolioMutation("documents:remove");
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -273,9 +272,9 @@ function SubfolderTile({
 }
 
 export function DocList() {
-  const docs = useFolioQuery(api.documents.list);
-  const folderRows = useFolioQuery(api.folders.list);
-  const restore = useFolioMutation(api.documents.restore);
+  const docs = useFolioQuery("documents:list");
+  const folderRows = useFolioQuery("folders:list");
+  const restore = useFolioMutation("documents:restore");
   const [query, setQuery] = useState("");
   // DocList only mounts client-side (inside <Authenticated>), so reading
   // storage in the initializer can't cause a hydration mismatch.

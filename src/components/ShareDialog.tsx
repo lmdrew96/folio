@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { api } from "@convex/_generated/api";
-import type { Id } from "@convex/_generated/dataModel";
+import type { Id } from "@/lib/ids";
 import { useFolioMutation, useFolioQuery } from "@/lib/folioData";
 
 /** Owner-only sharing UI — invite a collaborator by email, see who's on the
@@ -14,10 +13,10 @@ export function ShareDialog({
   documentId: Id<"documents">;
   onClose: () => void;
 }) {
-  const collaborators = useFolioQuery(api.documents.listCollaborators, { documentId });
-  const friends = useFolioQuery(api.friends.list) ?? [];
-  const invite = useFolioMutation(api.documents.invite);
-  const revokeShare = useFolioMutation(api.documents.revokeShare);
+  const collaborators = useFolioQuery("documents:listCollaborators", { documentId });
+  const friends = useFolioQuery("friends:list") ?? [];
+  const invite = useFolioMutation("documents:invite");
+  const revokeShare = useFolioMutation("documents:revokeShare");
 
   const [email, setEmail] = useState("");
   const [sending, setSending] = useState(false);

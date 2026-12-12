@@ -3,11 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { BlockNoteEditor, PartialBlock } from "@blocknote/core";
-import { api } from "@convex/_generated/api";
-import type { Id } from "@convex/_generated/dataModel";
+import type { Id } from "@/lib/ids";
 import { folioClaudeLabel } from "@/lib/identity";
 import { useKeepInViewport } from "@/lib/useKeepInViewport";
-import { ON_CLOUDFLARE, useFolioMutation } from "@/lib/folioData";
+import { useFolioMutation } from "@/lib/folioData";
 import { FRAGMENT } from "../../workers/folio-api/src/room/protocol";
 
 const MAX_SOURCES = 10;
@@ -39,7 +38,7 @@ export function ReviewSheetButton({
 }) {
   const label = folioClaudeLabel();
   const router = useRouter();
-  const createSheet = useFolioMutation(api.documents.createReviewSheet);
+  const createSheet = useFolioMutation("documents:createReviewSheet");
 
   // Oldest first, so the list reads like the course did.
   const ordered = [...docs].sort((a, b) => a.createdAt - b.createdAt);
@@ -115,7 +114,7 @@ export function ReviewSheetButton({
         title: `Review sheet — ${folderName}`,
         blocks: rows,
         // A DocRoom keeps the document as Yjs, so it's sent that way as well.
-        ...(ON_CLOUDFLARE ? { update: await toYjsUpdate(editor, blocks) } : {}),
+        update: await toYjsUpdate(editor, blocks),
       };
       const id = await createSheet(sheet);
       router.push(`/doc/${id}`);

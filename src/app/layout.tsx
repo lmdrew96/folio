@@ -15,7 +15,6 @@ import {
 } from "next/font/google";
 import "./globals.css";
 import { ClerkProvider } from "@clerk/nextjs";
-import ConvexClientProvider from "@/components/ConvexClientProvider";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { PWA } from "@/components/PWA";
 import { UpdateToast } from "@/components/UpdateToast";
@@ -103,10 +102,8 @@ export default function RootLayout({
       >
         <body className="min-h-full flex flex-col">
           <ThemeProvider>
-            <ConvexClientProvider>
-              <UserSync />
-              {children}
-            </ConvexClientProvider>
+            <UserSync />
+            {children}
             <PWA />
             <UpdateToast />
           </ThemeProvider>

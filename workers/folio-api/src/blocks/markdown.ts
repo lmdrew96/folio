@@ -1,7 +1,7 @@
 /**
  * A block row's ProseMirror JSON → plain text or markdown. Shared by the MCP
- * door, the changes panel and Cleo's routes. Ported unchanged from
- * convex/blockMarkdown.ts, which goes away with Convex (CF 5/5).
+ * door, the changes panel and Cleo's routes. The app's tests read it
+ * too, to check what src/blocknote/rows.ts writes.
  */
 
 /** `underline: false` drops underline instead of writing `<u>…</u>` — for
@@ -30,7 +30,7 @@ export function blockText(content: unknown): string {
 }
 
 /** Minimal shape of a ProseMirror/TipTap JSON node, as stored in a block row's
- *  `content` field (see convex/schema.ts — one top-level editor node per row). */
+ *  `content` field (one top-level editor node per row). */
 type PMNode = {
   type?: string;
   text?: string;

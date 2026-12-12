@@ -1,5 +1,5 @@
 // Folio's service worker. Scope is deliberately narrow: Folio is a live
-// Convex-backed editor, so we never cache API/websocket traffic or pretend
+// editor, so we never cache API/websocket traffic or pretend
 // stale content is current. All this does is (1) let the app install as a
 // PWA and (2) show a calm "you're offline" page instead of the browser's
 // dinosaur when navigation fails with no connection.
@@ -81,6 +81,6 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Everything else (Convex, Clerk, API routes, non-static GETs) passes
+  // Everything else (folio-api, Clerk, API routes, non-static GETs) passes
   // straight through — no caching, no interception.
 });

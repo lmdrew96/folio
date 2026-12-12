@@ -6,7 +6,7 @@
  * from Word, Google Docs, or any web page carries whatever that document used
  * (`11pt`, `115%`, `0.5in`). The parseHTML handlers in
  * components/extensions/{font-size,line-height,indent}.ts run every pasted
- * value through here so a foreign unit can never reach a Convex block, an
+ * value through here so a foreign unit can never reach a stored block, an
  * export, or the toolbar's controls.
  *
  * Shared on purpose: three extensions need the same conversion table, and the
