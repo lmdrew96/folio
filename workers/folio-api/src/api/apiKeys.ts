@@ -74,15 +74,15 @@ export const listApiKeys = async (ctx: Ctx): Promise<Response> => {
   );
 };
 
-/**
- * DELETE /api-keys/:id: the key stops working on the very next request. Its
- * per-document watermarks live in each DocRoom from CF 3/5 on; until then
- * there are none to clear.
- */
+/** DELETE /api-keys/:id: the key stops working on the very next request, and
+ *  what it had last looked at is forgotten with it. */
 export const revokeApiKey = async (ctx: Ctx, keyId: string): Promise<Response> => {
   const key = await ctx.db.prepare("SELECT user_id FROM api_keys WHERE id = ?").bind(keyId).first<{ user_id: string }>();
   if (!key || key.user_id !== ctx.userId) throw notFound();
-  await ctx.db.prepare("DELETE FROM api_keys WHERE id = ?").bind(keyId).run();
+  await ctx.db.batch([
+    ctx.db.prepare("DELETE FROM api_keys WHERE id = ?").bind(keyId),
+    ctx.db.prepare("DELETE FROM visits WHERE user_id = ?").bind(watermarkId(keyId)),
+  ]);
   return noContent();
 };
 

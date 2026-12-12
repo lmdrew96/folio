@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { DatabaseSync } from "node:sqlite";
 import { fakeD1, fakeR2 } from "./testing/fakes";
+import { fakeRooms } from "./testing/fakeRooms";
 import { HttpError, type Ctx } from "./http";
 import { matchRoute } from "./routes";
 import { upsertUser } from "./api/users";
@@ -34,7 +35,7 @@ beforeEach(() => {
   ({ files, objects } = fakeR2());
 });
 
-const as = (userId: string): Ctx => ({ db, files, userId });
+const as = (userId: string): Ctx => ({ db, files, rooms: fakeRooms(db).rooms, userId });
 
 const body = (data: unknown, method = "POST"): Request =>
   new Request("https://api.test/x", {

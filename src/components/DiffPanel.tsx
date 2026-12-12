@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { useAuth } from "@clerk/nextjs";
-import { useMutation, useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
+import { useFolioMutation, useFolioQuery } from "@/lib/folioData";
 import { relativeTime } from "@/lib/time";
 import { Markdown } from "@/components/Markdown";
 
@@ -91,11 +91,11 @@ export function DiffPanel({ documentId }: { documentId: Id<"documents"> }) {
   // (documentId, userId), so this must be the caller's own Clerk id, not a
   // shared "nae" literal (that would collapse everyone onto one watermark).
   const { userId } = useAuth();
-  const diff = useQuery(
+  const diff = useFolioQuery(
     api.diff.diffSince,
     userId ? { documentId, userId } : "skip",
   );
-  const markVisited = useMutation(api.diff.markVisited);
+  const markVisited = useFolioMutation(api.diff.markVisited);
   const [marking, setMarking] = useState(false);
 
   const total = diff

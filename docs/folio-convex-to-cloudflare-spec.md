@@ -17,9 +17,9 @@ The front end already runs on Cloudflare (OpenNext, `wrangler.jsonc`, `folio.adh
 ## Target architecture
 | Today (Convex) | Cloudflare |
 |---|---|
-| Per-document live data: blocks, messages, visits, Yjs log, presence | **One Durable Object per document** (`DocRoom`), SQLite-backed, clients on WebSockets (Hibernation API) |
-| Cross-document data: users, folders, documents (metadata), documentShares, friends, apiKeys | **D1** (`folio-db`) |
-| `ctx.storage` (application screenshots, big Yjs snapshots) | **R2** (`folio-files`) |
+| Per-document live data: blocks, messages, Yjs log, presence | **One Durable Object per document** (`DocRoom`), SQLite-backed, clients on WebSockets (Hibernation API) |
+| Cross-document data: users, folders, documents (metadata), documentShares, friends, apiKeys, visits | **D1** (`folio-db`) |
+| `ctx.storage` (application screenshots) | **R2** (`folio-files`) |
 | `crons.ts` (5 jobs) | **Cron Triggers** for global jobs, **DO alarms** for per-document cleanup |
 | `http.ts` `/mcp` (8 `folio_*` tools) | A Worker route |
 | `ctx.scheduler` (Yjs compaction) | A DO alarm or `ctx.waitUntil` inside `DocRoom` |
@@ -56,11 +56,15 @@ Some views read **across** documents: DocList, WeekRecap, `folio_whats_new`, `fo
 - Application screenshot: uploaded and read **through `folio-api`** (signed-in `PUT`/`GET /documents/:id/application/image`, stored in R2), replacing `generateUploadUrl`. Changed from presigned R2 URLs (Nae, Dec 5): presigning needs a separate R2 API token as a Worker secret, and screenshots are small enough to proxy.
 
 ## Phase 3: `DocRoom` (live document data)
-- DO SQLite tables: `blocks` (same fields as today), `messages`, `visits`, `ydoc_updates` (+ compaction). **No `reactions` table**: Nae chose to drop it.
-- WebSocket protocol: Yjs sync + awareness (presence), plus server-pushed events for messages and block changes, so DiffPanel, ClaudeReaction and the chat stay live.
-- Compaction: when pending updates pass the current threshold, merge into a snapshot in DO SQLite. Use R2 only if a snapshot exceeds the per-row size limit.
+- DO SQLite tables: `blocks` (same fields as today), `messages`, `ydoc_updates` (+ compaction). **No `reactions` table**: Nae chose to drop it.
+- **`visits` live in D1, not the room** (changed while building): "what's new" compares watermarks across every document at once, and revoking a key is then one `DELETE`.
+- **`y-partyserver` wasn't used.** It saves the whole document on a delay and never tells the client an edit is stored, so the "Not saved" pill couldn't be trusted. The room (`workers/folio-api/src/docRoom.ts`) and the browser (`src/lib/roomSync.ts`) speak a small protocol of their own (`room/protocol.ts`): an edit is stored first, then acknowledged.
+- The room writes each new document's first empty paragraph itself, so two tabs can't both start the page.
+- WebSocket protocol: Yjs sync + who's connected (no shared cursors, as today), plus server-pushed events for messages and block changes, so DiffPanel, ClaudeReaction and the chat stay live.
+- Compaction: when pending updates pass the current threshold, merge into a snapshot in DO SQLite. A snapshot over the per-row limit is split across rows; R2 isn't needed.
 - Summary write-back to D1 (see the tricky seam).
-- DO alarms replace the per-document crons: block tombstone purge and the message cap. (The reaction-cap cron is deleted, not ported.)
+- Sockets reach `folio-api` directly through a Worker route on the app's own hostname (`/rooms/*`), which runs ahead of the app's Custom Domain.
+- The room's alarm replaces the tombstone purge cron; the message cap is applied as each message is added. A daily Cron Trigger purges documents deleted 30 days ago. (The reaction-cap cron is deleted, not ported.)
 
 ## Phase 4: Cleo + MCP
 - `src/app/api/cleo/*` and `/review`: swap the Convex server calls for `folio-api` calls over the service binding. Streaming Anthropic output is fine on Workers, since waiting doesn't count as CPU time.
@@ -68,7 +72,7 @@ Some views read **across** documents: DocList, WeekRecap, `folio_whats_new`, `fo
 - `folio_search` reads D1 FTS5.
 
 ## Phase 5: data migration + cutover
-1. Write `scripts/convex-to-cloudflare.mjs`: read the Convex export, write D1 rows, then POST each document's blocks, messages, visits and BlockNote Yjs rows (`space: "blocknote"` only) to an admin-only DocRoom import endpoint.
+1. Write `scripts/convex-to-cloudflare.mjs`: read the Convex export, write D1 rows, with visits, then POST each document's blocks, messages and BlockNote Yjs rows (`space: "blocknote"` only) to an admin-only DocRoom import endpoint.
 2. **Do not migrate:** SuperDoc Yjs rows (unset `space`), `reactions` (dropped by Nae), `ydocRooms`, `presence`, `legacyBlocks`, `migrations` bookkeeping. The Convex export zip still holds them if ever needed.
 3. Dry run against a **preview** D1/DO namespace. Verify per-table row counts, then open 3 real documents and compare text with production.
 4. Cutover: a maintenance flag blocks writes on Convex → final export → import → flip `NEXT_PUBLIC_*` / service binding → smoke test.
@@ -92,7 +96,7 @@ Some views read **across** documents: DocList, WeekRecap, `folio_whats_new`, `fo
 
 ## Watch-outs
 - **Don't rebuild a polling loop.** The ChaosPatch auto-refresh incident is the cautionary tale. Lists refetch on focus or after mutations; live data comes over the socket.
-- DO SQLite has a per-row size limit; big Yjs snapshots need chunking or R2.
+- DO SQLite has a per-row size limit; big Yjs snapshots are chunked.
 - Use WebSocket **Hibernation**, or idle open tabs keep the DO billed for duration.
 - Soft-deleted document purge has to delete the D1 row **and** call `ctx.storage.deleteAll()` on that document's DO.
 - Clerk production keys only work on the real domain, so test sign-in on a preview subdomain of the same zone, not `workers.dev`.

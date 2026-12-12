@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { Authenticated, AuthLoading, useMutation, useQuery } from "convex/react";
+import { Authenticated, AuthLoading } from "convex/react";
 import { UserButton, useAuth } from "@clerk/nextjs";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
@@ -18,7 +18,7 @@ import { ShareDialog } from "@/components/ShareDialog";
 import { PresenceBadge } from "@/components/PresenceBadge";
 import { DocTitleEditor } from "@/components/DocTitle";
 import { folioClaudeLabel } from "@/lib/identity";
-import { isConvexId, ON_CLOUDFLARE, useFolioQuery } from "@/lib/folioData";
+import { useFolioMutation, useFolioQuery } from "@/lib/folioData";
 
 // BlockNote is browser-only too: ProseMirror needs the DOM.
 const BlockNoteEditor = dynamic(
@@ -57,7 +57,7 @@ function PanelToggle({
   onClick: () => void;
 }) {
   const { userId } = useAuth();
-  const diff = useQuery(
+  const diff = useFolioQuery(
     api.diff.diffSince,
     userId ? { documentId, userId } : "skip",
   );
@@ -128,7 +128,7 @@ function DocBody({ documentId }: { documentId: Id<"documents"> }) {
  *  open a document, so the changes panel works without a manual first
  *  "Mark caught up". Renders nothing. */
 function VisitBaseline({ documentId }: { documentId: Id<"documents"> }) {
-  const ensureVisited = useMutation(api.diff.ensureVisited);
+  const ensureVisited = useFolioMutation(api.diff.ensureVisited);
   useEffect(() => {
     ensureVisited({ documentId }).catch((e: unknown) =>
       console.error("Folio: couldn't set the changes baseline", e),
@@ -140,9 +140,6 @@ function VisitBaseline({ documentId }: { documentId: Id<"documents"> }) {
 export function DocWorkspace({ documentId }: { documentId: Id<"documents"> }) {
   const [panelOpen, setPanelOpen] = useState(false);
   const label = folioClaudeLabel();
-  // On the Cloudflare preview, a document created there has no Convex half
-  // yet, so nothing that reads its text from Convex can mount (CF 3/5).
-  const hasText = !ON_CLOUDFLARE || isConvexId(documentId);
 
   // Escape closes the drawer.
   useEffect(() => {
@@ -171,14 +168,12 @@ export function DocWorkspace({ documentId }: { documentId: Id<"documents"> }) {
         </div>
         <div className="flex items-center gap-1">
           <Authenticated>
-            {hasText && <PresenceBadge documentId={documentId} />}
+            <PresenceBadge documentId={documentId} />
             <ShareControl documentId={documentId} />
-            {hasText && (
-              <PanelToggle
-                documentId={documentId}
-                onClick={() => setPanelOpen(true)}
-              />
-            )}
+            <PanelToggle
+              documentId={documentId}
+              onClick={() => setPanelOpen(true)}
+            />
           </Authenticated>
           <ThemeToggle />
           <UserButton />
@@ -189,74 +184,65 @@ export function DocWorkspace({ documentId }: { documentId: Id<"documents"> }) {
         <p className="px-6 py-10 text-muted">Loading…</p>
       </AuthLoading>
       <Authenticated>
-        {!hasText ? (
-          <p className="mx-auto w-full max-w-3xl px-6 py-16 text-muted">
-            This document was made on the preview. Its title, folder and sharing work here; writing in it
-            arrives with the next part of the move to Cloudflare.
-          </p>
-        ) : (
-          <>
-            {/* Editor + diff panel mount only once Convex auth is confirmed, so the
-                first blocks/diff query results are always authenticated — no
-                empty-then-real race on load. */}
-            <VisitBaseline documentId={documentId} />
-            <div className="flex min-h-0 flex-1">
-              <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
-                <DocBody documentId={documentId} />
-              </main>
-              {/* Resizable sidebar on wide screens; a drawer below lg. */}
-              <ResizableDock documentId={documentId} />
-            </div>
+        {/* Editor + diff panel mount only once Convex auth is confirmed, so the
+            first blocks/diff query results are always authenticated — no
+            empty-then-real race on load. */}
+        <VisitBaseline documentId={documentId} />
+        <div className="flex min-h-0 flex-1">
+          <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
+            <DocBody documentId={documentId} />
+          </main>
+          {/* Resizable sidebar on wide screens; a drawer below lg. */}
+          <ResizableDock documentId={documentId} />
+        </div>
 
-            {/* Drawer for small/medium screens — same panels, slid in from the right. */}
-            {panelOpen && (
-              <div className="fixed inset-0 z-40 lg:hidden">
+        {/* Drawer for small/medium screens — same panels, slid in from the right. */}
+        {panelOpen && (
+          <div className="fixed inset-0 z-40 lg:hidden">
+            <button
+              aria-label="Close panel"
+              onClick={() => setPanelOpen(false)}
+              className="absolute inset-0 cursor-default bg-black/30"
+            />
+            <aside
+              role="dialog"
+              aria-modal="true"
+              aria-label={`Changes and ${label}`}
+              className="absolute inset-y-0 right-0 flex w-[88%] max-w-sm flex-col bg-[var(--folio-backdrop)] shadow-xl"
+            >
+              <div className="flex shrink-0 items-center justify-between border-b border-black/10 px-4 py-3 dark:border-white/10">
+                <span className="text-sm font-semibold text-foreground">
+                  Changes &amp; {label}
+                </span>
                 <button
-                  aria-label="Close panel"
                   onClick={() => setPanelOpen(false)}
-                  className="absolute inset-0 cursor-default bg-black/30"
-                />
-                <aside
-                  role="dialog"
-                  aria-modal="true"
-                  aria-label={`Changes and ${label}`}
-                  className="absolute inset-y-0 right-0 flex w-[88%] max-w-sm flex-col bg-[var(--folio-backdrop)] shadow-xl"
+                  aria-label="Close panel"
+                  className="flex h-7 w-7 items-center justify-center rounded-md text-muted transition hover:bg-black/5 hover:text-foreground dark:hover:bg-white/10"
                 >
-                  <div className="flex shrink-0 items-center justify-between border-b border-black/10 px-4 py-3 dark:border-white/10">
-                    <span className="text-sm font-semibold text-foreground">
-                      Changes &amp; {label}
-                    </span>
-                    <button
-                      onClick={() => setPanelOpen(false)}
-                      aria-label="Close panel"
-                      className="flex h-7 w-7 items-center justify-center rounded-md text-muted transition hover:bg-black/5 hover:text-foreground dark:hover:bg-white/10"
-                    >
-                      <svg
-                        width="16"
-                        height="16"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                      >
-                        <path d="M18 6 6 18M6 6l12 12" />
-                      </svg>
-                    </button>
-                  </div>
-                  <OnboardingExplainer documentId={documentId} />
-                  <SplitStack
-                    top={<DiffPanel documentId={documentId} />}
-                    bottom={<ClaudeReaction documentId={documentId} />}
-                    storageKey={SPLIT_KEY}
-                    defaultSplit={DEFAULT_SPLIT}
-                  />
-                </aside>
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M18 6 6 18M6 6l12 12" />
+                  </svg>
+                </button>
               </div>
-            )}
-          </>
+              <OnboardingExplainer documentId={documentId} />
+              <SplitStack
+                top={<DiffPanel documentId={documentId} />}
+                bottom={<ClaudeReaction documentId={documentId} />}
+                storageKey={SPLIT_KEY}
+                defaultSplit={DEFAULT_SPLIT}
+              />
+            </aside>
+          </div>
         )}
       </Authenticated>
     </div>

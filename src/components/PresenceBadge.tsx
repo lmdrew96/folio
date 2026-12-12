@@ -5,6 +5,7 @@ import { useAuth } from "@clerk/nextjs";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
+import { ON_CLOUDFLARE, usePresence } from "@/lib/folioData";
 import { useKeepInViewport } from "@/lib/useKeepInViewport";
 
 const HEARTBEAT_MS = 15_000;
@@ -19,18 +20,44 @@ function initials(name: string): string {
   return (first + last).toUpperCase() || "?";
 }
 
-/** Who else is looking at this document right now — a small stack of avatar
- *  circles in the header. Sends its own heartbeat while mounted and clears
- *  itself on unmount; see convex/presence.ts for the staleness model. */
+/** Who else is looking at this document right now: a small stack of avatar
+ *  circles in the header. */
 export function PresenceBadge({ documentId }: { documentId: Id<"documents"> }) {
-  const { userId } = useAuth();
+  return ON_CLOUDFLARE ? <RoomPresence documentId={documentId} /> : <ConvexPresence documentId={documentId} />;
+}
+
+/** Whoever holds a socket to the document's room, as the room reports it. */
+function RoomPresence({ documentId }: { documentId: Id<"documents"> }) {
+  return <Badge people={usePresence(documentId)} />;
+}
+
+/** Sends a heartbeat while mounted and clears itself on unmount; see
+ *  convex/presence.ts for the staleness model. */
+function ConvexPresence({ documentId }: { documentId: Id<"documents"> }) {
   const heartbeat = useMutation(api.presence.heartbeat);
   const leave = useMutation(api.presence.leave);
   const rows = useQuery(api.presence.list, { documentId });
-
   // Forces a re-render every few seconds so a row that's gone stale (no new
   // write, so no fresh query push) still fades out on schedule.
   const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    void heartbeat({ documentId });
+    const beatId = setInterval(() => void heartbeat({ documentId }), HEARTBEAT_MS);
+    const tickId = setInterval(() => setNow(Date.now()), 5_000);
+    return () => {
+      clearInterval(beatId);
+      clearInterval(tickId);
+      void leave({ documentId });
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [documentId]);
+
+  return <Badge people={(rows ?? []).filter((r) => now - r.lastSeenAt < STALE_AFTER_MS)} />;
+}
+
+function Badge({ people }: { people: { userId: string; displayName: string }[] }) {
+  const { userId } = useAuth();
   const [open, setOpen] = useState(false);
   const panelRef = useKeepInViewport<HTMLDivElement>(open);
   const ref = useRef<HTMLDivElement>(null);
@@ -46,23 +73,7 @@ export function PresenceBadge({ documentId }: { documentId: Id<"documents"> }) {
     return () => document.removeEventListener("mousedown", onDoc);
   }, [open]);
 
-  useEffect(() => {
-    void heartbeat({ documentId });
-    const beatId = setInterval(() => void heartbeat({ documentId }), HEARTBEAT_MS);
-    const tickId = setInterval(() => setNow(Date.now()), 5_000);
-    return () => {
-      clearInterval(beatId);
-      clearInterval(tickId);
-      void leave({ documentId });
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [documentId]);
-
-  if (!rows) return null;
-
-  const others = rows.filter(
-    (r) => r.userId !== userId && now - r.lastSeenAt < STALE_AFTER_MS,
-  );
+  const others = people.filter((p) => p.userId !== userId);
   if (others.length === 0) return null;
 
   return (

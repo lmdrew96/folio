@@ -1,6 +1,11 @@
 [
   {
-    "hash": "680ede4",
+    "hash": "6540d17",
+    "date": "2026-12-12",
+    "subject": "v0.80.0: move live document text onto Cloudflare Durable Objects"
+  },
+  {
+    "hash": "45160a7",
     "date": "2026-12-12",
     "subject": "v0.79.1: take the document title back off the page"
   },
@@ -43,10 +48,5 @@
     "hash": "5b451f0",
     "date": "2026-12-05",
     "subject": "v0.75.3: stop ESLint from linting Cloudflare build output"
-  },
-  {
-    "hash": "cdcde05",
-    "date": "2026-12-05",
-    "subject": "v0.75.2: keep the page sheet behind long documents"
   }
 ]

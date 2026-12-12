@@ -6,8 +6,10 @@ import {
   websocketToken,
   type AuthConfig,
 } from "./auth";
-import { MEMBER_HEADER, type Member } from "./docRoom";
+import { displayName } from "./api/live";
+import { DOCUMENT_HEADER, MEMBER_HEADER, type Member } from "./docRoom";
 import { HttpError, json, type Ctx } from "./http";
+import { purgeDeletedDocuments } from "./purge";
 import { matchRoute } from "./routes";
 
 export { DocRoom } from "./docRoom";
@@ -18,7 +20,10 @@ export { DocRoom } from "./docRoom";
  *
  *   GET  /health, GET /whoami
  *   GET  /rooms/:docId                    WebSocket to the document's DocRoom
- *   and the signed-in JSON routes in routes.ts (CF 2a).
+ *   and the signed-in JSON routes in routes.ts.
+ *
+ * The app calls it over a service binding; browsers reach /rooms/* directly,
+ * through a Worker route on the app's own hostname (wrangler.jsonc).
  */
 
 export default {
@@ -35,7 +40,7 @@ export default {
       if (matched === "wrong-method") return json({ error: "Method not allowed" }, 405);
       const userId = await requireUser(request, env);
       if (!userId) return json({ error: "Not authenticated" }, 401);
-      const ctx: Ctx = { db: env.DB, files: env.FILES, userId };
+      const ctx: Ctx = { db: env.DB, files: env.FILES, rooms: env.DOC_ROOM, userId };
       return await matched.route.handler(ctx, request, matched.params);
     } catch (e) {
       if (e instanceof HttpError) return json({ error: e.message }, e.status);
@@ -44,9 +49,11 @@ export default {
     }
   },
 
-  // Cron Triggers land here in CF 3/5 (the deleted-document purge). No
-  // schedules are configured yet, so this never runs.
-  async scheduled(): Promise<void> {},
+  /** The daily Cron Trigger. */
+  async scheduled(_controller, env): Promise<void> {
+    const purged = await purgeDeletedDocuments({ db: env.DB, files: env.FILES, rooms: env.DOC_ROOM });
+    console.log(`folio-api: purged ${purged} deleted document(s)`);
+  },
 } satisfies ExportedHandler<Env>;
 
 const authConfig = (env: Env): AuthConfig => ({
@@ -77,9 +84,10 @@ const openRoom = async (request: Request, env: Env, documentId: string): Promise
   const access = await resolveAccess(env.DB, documentId, userId);
   if (!access) return new Response("Not found", { status: 404 });
 
-  const member: Member = { userId, role: access.role };
+  const member: Member = { userId, role: access.role, displayName: await displayName(env.DB, userId) };
   const headers = new Headers(request.headers);
-  headers.set(MEMBER_HEADER, JSON.stringify(member));
+  headers.set(MEMBER_HEADER, encodeURIComponent(JSON.stringify(member)));
+  headers.set(DOCUMENT_HEADER, documentId);
   // The room only needs to agree on "folio"; the token stays out of it.
   headers.set("Sec-WebSocket-Protocol", "folio");
   return env.DOC_ROOM.getByName(documentId).fetch(new Request(request, { headers }));

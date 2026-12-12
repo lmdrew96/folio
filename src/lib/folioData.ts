@@ -11,6 +11,8 @@ import {
 } from "convex/server";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
+import type { Person } from "../../workers/folio-api/src/room/protocol";
+import type { RoomSocket } from "./roomSync";
 
 /**
  * The switch between Folio's two backends during the Cloudflare migration
@@ -24,14 +26,11 @@ import type { Id } from "@convex/_generated/dataModel";
  * through the same-origin /api/folio proxy, cached with SWR: refetched on
  * focus and after any of your own changes, never polled.
  *
- * Document text, chat and presence stay on Convex either way until CF 3/5.
+ * A document's live half (text, presence) comes over its DocRoom's socket
+ * (roomSync.ts, opened by BlockNoteEditor). The room also says when block rows
+ * or messages changed, and whatever shows them refetches (refetchLive).
  */
 export const ON_CLOUDFLARE = process.env.NEXT_PUBLIC_FOLIO_BACKEND === "cloudflare";
-
-/** Convex ids are 32 lowercase letters and digits; folio-api's own ids are
- *  UUIDs. A document created on the preview has no Convex half, so its text
- *  can't be edited until CF 3/5 moves text into DocRoom. */
-export const isConvexId = (id: string): boolean => /^[a-z0-9]{32}$/.test(id);
 
 const BASE = "/api/folio";
 
@@ -80,6 +79,15 @@ const QUERIES: Record<string, { path: (a: Args) => string; empty: unknown; map?:
   "folders:list": { path: () => "/folders", empty: [] },
   "friends:list": { path: () => "/friends", empty: [] },
   "apiKeys:list": { path: () => "/api-keys", empty: [] },
+  "documents:weekRecap": { path: (a) => `/recap?since=${seg(a, "since")}`, empty: [] },
+  // Both answer for whoever is signed in, so userId isn't sent.
+  "diff:diffSince": {
+    path: (a) => `/documents/${seg(a, "documentId")}/diff`,
+    empty: { added: [], edited: [], deleted: [], hasWatermark: false },
+  },
+  // Only who wrote each block and when: all the editor reads from the rows.
+  "blocks:list": { path: (a) => `/documents/${seg(a, "documentId")}/attribution`, empty: [] },
+  "messages:history": { path: (a) => `/documents/${seg(a, "documentId")}/messages`, empty: [] },
 };
 
 /** Each ported mutation or action, as the request it becomes. */
@@ -115,6 +123,10 @@ const MUTATIONS: Record<string, (a: Args) => Promise<unknown>> = {
   "folders:move": (a) => request("PATCH", `/folders/${seg(a, "folderId")}`, { parentId: a.parentId }),
   "folders:remove": (a) => request("DELETE", `/folders/${seg(a, "folderId")}`),
 
+  "diff:markVisited": (a) => request("POST", `/documents/${seg(a, "documentId")}/visits`),
+  "diff:ensureVisited": (a) => request("POST", `/documents/${seg(a, "documentId")}/visits/first`),
+  "messages:send": (a) => request("POST", `/documents/${seg(a, "documentId")}/messages`, { content: a.content }),
+
   "apiKeys:create": (a) => request("POST", "/api-keys", { label: a.label }),
   "apiKeys:revoke": (a) => request("DELETE", `/api-keys/${seg(a, "keyId")}`),
 };
@@ -139,6 +151,39 @@ const runMutation = async (name: string, args: Args): Promise<unknown> => {
   // time they change underneath you (apart from focus, which SWR handles).
   await revalidate(() => true);
   return result;
+};
+
+/** The queries that show each thing a document's room can say has changed. */
+const LIVE_QUERIES = {
+  blocks: ["blocks:list", "diff:diffSince"],
+  messages: ["messages:history"],
+} as const;
+
+/** Refetch what's on screen for a document after its room reports a change. */
+export const refetchLive = (documentId: string, what: keyof typeof LIVE_QUERIES): void => {
+  const names: readonly string[] = LIVE_QUERIES[what];
+  revalidate(
+    (key) =>
+      Array.isArray(key) && names.includes(key[0]) && (JSON.parse(key[1]) as Args).documentId === documentId,
+  ).catch((e: unknown) => console.error(`Folio: refreshing ${what} failed`, e));
+};
+
+const presenceKey = (documentId: string): string => `presence:${documentId}`;
+
+/** Who has a document open, as its room last said. Set by the editor, which
+ *  holds the socket; read by usePresence. */
+export const setPresence = (documentId: string, people: Person[]): void => {
+  void revalidate(presenceKey(documentId), people, { revalidate: false });
+};
+export const usePresence = (documentId: string): Person[] =>
+  useSWR<Person[]>(presenceKey(documentId), null).data ?? [];
+
+/** Opens a document's WebSocket: straight to folio-api, which a Worker route
+ *  puts on this same hostname. The token rides in the subprotocol because a
+ *  browser can't set headers on a socket and URLs end up in logs. */
+export const openRoomSocket = (documentId: string, token: string): RoomSocket => {
+  const origin = process.env.NEXT_PUBLIC_FOLIO_SOCKET_ORIGIN ?? window.location.origin.replace(/^http/, "ws");
+  return new WebSocket(`${origin}/rooms/${encodeURIComponent(documentId)}`, ["folio", token]) as unknown as RoomSocket;
 };
 
 /** Convex's useQuery, or the folio-api route for the same function. */

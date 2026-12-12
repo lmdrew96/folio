@@ -29,8 +29,8 @@
   "env": {
     // folio-preview on preview.folio.adhdesigns.dev: the app with
     // NEXT_PUBLIC_FOLIO_BACKEND=cloudflare, so document lists, folders,
-    // sharing and keys come from folio-api-preview's own D1 instead of Convex
-    // (document text still comes from production Convex until CF 3/5). Never
+    // sharing, keys and document text come from folio-api-preview instead of
+    // Convex (Cleo still reads Convex until CF 4/5). Never
     // deployed by the git connection; build and deploy it with
     // scripts/deploy-preview.sh. Bindings and vars aren't inherited, so all
     // are repeated. Needs its own CLERK_SECRET_KEY secret (and the Cleo ones

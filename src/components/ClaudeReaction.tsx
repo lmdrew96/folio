@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@clerk/nextjs";
-import { useMutation, useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { Markdown } from "@/components/Markdown";
@@ -32,8 +31,8 @@ export function ClaudeReaction({ documentId }: { documentId: Id<"documents"> }) 
 
   // Reactive — a freshly-sent message or streamed reply lands here the moment
   // it's persisted, for either side of the conversation.
-  const history = useQuery(api.messages.history, { documentId }) ?? [];
-  const sendMessage = useMutation(api.messages.send);
+  const history = useFolioQuery(api.messages.history, { documentId }) ?? [];
+  const sendMessage = useFolioMutation(api.messages.send);
 
   const [draft, setDraft] = useState("");
   const [streaming, setStreaming] = useState<{ mode: Mode; text: string } | null>(null);

@@ -17,10 +17,20 @@ import {
   uploadApplicationImage,
 } from "./api/documents";
 import { createFolder, deleteFolder, listFolders, updateFolder } from "./api/folders";
+import {
+  createReviewSheet,
+  ensureVisited,
+  getAttribution,
+  getDiff,
+  listMessages,
+  markVisited,
+  sendMessage,
+  weekRecap,
+} from "./api/live";
 import { listFriends } from "./api/friends";
 import { upsertUser } from "./api/users";
 
-/** Every signed-in JSON route (CF 2a). The router in index.ts verifies the
+/** Every signed-in JSON route. The router in index.ts verifies the
  *  Clerk token, builds the Ctx, and turns HttpErrors into `{ error }`. */
 type Handler = (ctx: Ctx, request: Request, params: string[]) => Promise<Response>;
 type Route = { method: string; pattern: RegExp; handler: Handler };
@@ -60,6 +70,15 @@ export const ROUTES: Route[] = [
   route("GET", "/documents/:id/shares", (ctx, _req, [id]) => listCollaborators(ctx, id)),
   route("POST", "/documents/:id/shares", (ctx, req, [id]) => inviteToDocument(ctx, req, id)),
   route("DELETE", "/documents/:id/shares/:id", (ctx, _req, [id, shareId]) => revokeShare(ctx, id, shareId)),
+
+  route("GET", "/documents/:id/diff", (ctx, _req, [id]) => getDiff(ctx, id)),
+  route("POST", "/documents/:id/visits", (ctx, _req, [id]) => markVisited(ctx, id)),
+  route("POST", "/documents/:id/visits/first", (ctx, _req, [id]) => ensureVisited(ctx, id)),
+  route("GET", "/documents/:id/attribution", (ctx, _req, [id]) => getAttribution(ctx, id)),
+  route("GET", "/documents/:id/messages", (ctx, req, [id]) => listMessages(ctx, req, id)),
+  route("POST", "/documents/:id/messages", (ctx, req, [id]) => sendMessage(ctx, req, id)),
+  route("GET", "/recap", (ctx, req) => weekRecap(ctx, req)),
+  route("POST", "/review-sheets", (ctx, req) => createReviewSheet(ctx, req)),
 ];
 
 /** The route for this method and path, with its decoded path params. */

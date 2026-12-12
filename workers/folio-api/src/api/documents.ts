@@ -17,9 +17,8 @@ import { rememberFriend } from "./friends";
 
 /**
  * Document metadata: the port of the metadata half of convex/documents.ts.
- * The parts that read a document's blocks (weekRecap, reviewSources,
- * createReviewSheet, applicationCheck) and the deleted-document purge move
- * with the blocks into DocRoom (CF 3/5 and 4/5).
+ * What reads a document's text is in live.ts; the 30-day purge of deleted
+ * documents is in ../purge.ts.
  *
  * Response shapes match what the Convex functions returned (`_id`, unset
  * fields omitted), so the client swap in CF 2b is mostly a transport change.
@@ -176,11 +175,12 @@ export const updateDocument = async (ctx: Ctx, request: Request, documentId: str
   return noContent();
 };
 
-/** DELETE /documents/:id: soft delete, so the client can offer Undo. The
- *  purge after 30 days moves to a cron in CF 3/5. */
+/** DELETE /documents/:id: soft delete, so the client can offer Undo.
+ *  Anyone who has it open is disconnected. */
 export const deleteDocument = async (ctx: Ctx, documentId: string): Promise<Response> => {
   await requireOwner(ctx, documentId);
   await ctx.db.prepare("UPDATE documents SET deleted_at = ? WHERE id = ?").bind(Date.now(), documentId).run();
+  await ctx.rooms.getByName(documentId).disconnect();
   return noContent();
 };
 
@@ -364,9 +364,14 @@ export const listCollaborators = async (ctx: Ctx, documentId: string): Promise<R
 export const revokeShare = async (ctx: Ctx, documentId: string, shareId: string): Promise<Response> => {
   const doc = await getDocument(ctx.db, documentId);
   if (!doc || doc.owner_id !== ctx.userId) throw notFound();
-  await ctx.db
-    .prepare("DELETE FROM document_shares WHERE id = ? AND document_id = ?")
+  const removed = await ctx.db
+    .prepare("DELETE FROM document_shares WHERE id = ? AND document_id = ? RETURNING user_id")
     .bind(shareId, documentId)
-    .run();
+    .first<{ user_id: string | null }>();
+  // Their open tab would otherwise stay connected. (Unless they were invited
+  // at two addresses and still have the other share.)
+  if (removed?.user_id && !(await resolveAccess(ctx.db, documentId, removed.user_id))) {
+    await ctx.rooms.getByName(documentId).disconnect(removed.user_id);
+  }
   return noContent();
 };

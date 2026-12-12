@@ -1,3 +1,5 @@
+import type { DocRoom } from "./docRoom";
+
 /**
  * Small HTTP helpers shared by the routes. A route throws HttpError for any
  * expected failure; the router turns it into `{ error }` with that status.
@@ -17,7 +19,10 @@ export const notFound = (): HttpError => new HttpError(404, "Not found");
 export const badRequest = (message: string): HttpError => new HttpError(400, message);
 
 /** What every route handler gets: the signed-in user and the bindings. */
-export type Ctx = { db: D1Database; files: R2Bucket; userId: string };
+export type Ctx = { db: D1Database; files: R2Bucket; rooms: Rooms; userId: string };
+
+/** The documents' rooms, by document id. */
+export type Rooms = Pick<DurableObjectNamespace<DocRoom>, "getByName">;
 
 export const json = (body: unknown, status = 200): Response => Response.json(body, { status });
 export const noContent = (): Response => new Response(null, { status: 204 });
