@@ -1,6 +1,11 @@
 [
   {
-    "hash": "9465bcf",
+    "hash": "a0bdfce",
+    "date": "2026-12-12",
+    "subject": "v0.83.0: run Folio on its own Cloudflare backend instead of Convex"
+  },
+  {
+    "hash": "ff366a8",
     "date": "2026-12-12",
     "subject": "v0.82.1: record the preview import in the migration spec"
   },
@@ -43,10 +48,5 @@
     "hash": "29769da",
     "date": "2026-12-05",
     "subject": "v0.77.2: bind the Folio app to folio-api"
-  },
-  {
-    "hash": "4b09e88",
-    "date": "2026-12-05",
-    "subject": "v0.77.1: point folio-api at its real D1 database"
   }
 ]

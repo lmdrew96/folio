@@ -85,6 +85,7 @@ Some views read **across** documents: DocList, WeekRecap, `folio_whats_new`, `fo
    4. Run the import script: `--out` and apply `d1.sql`, upload the screenshots, then `--api`. Counts must match.
    5. Set `NEXT_PUBLIC_FOLIO_BACKEND=cloudflare` in the production build values and push. Smoke test against "Done when".
    6. Delete `ADMIN_TOKEN`. Update each connected AI's link to `https://folio.adhdesigns.dev/mcp/<key>`.
+   - *Production import, Dec 12:* Convex paused, then a fresh export. 38 documents (36 with content), 901 blocks + 378 deleted, 60 messages, 44 visits, 16,276 words, 864 searchable blocks. Every count matched. v0.83.0 turns the setting on, for production builds only: `next dev` stays on the dev Convex deployment until the Convex code is removed.
    - *To go back:* unpause Convex and remove the flag. Anything written on Cloudflare in between stays there and would have to be copied over by hand.
 5. **Keep the Convex deployment untouched (read-only) as the rollback for 1 week** after cutover. Then ask Nae to okay deleting it; she confirms the delete herself.
 

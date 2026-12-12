@@ -24,7 +24,8 @@
   "vars": {
     "NEXT_PUBLIC_CONVEX_URL": "https://utmost-jackal-339.convex.cloud",
     "NEXT_PUBLIC_CONVEX_SITE_URL": "https://utmost-jackal-339.convex.site",
-    "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY": "pk_live_Y2xlcmsuZm9saW8uYWRoZGVzaWducy5kZXYk"
+    "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY": "pk_live_Y2xlcmsuZm9saW8uYWRoZGVzaWducy5kZXYk",
+    "NEXT_PUBLIC_FOLIO_BACKEND": "cloudflare"
   },
   "env": {
     // folio-preview on preview.folio.adhdesigns.dev: the app with

@@ -48,6 +48,11 @@ const nextConfig: NextConfig = {
     NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY:
       process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ??
       PROD_PUBLIC.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY,
+    // Production builds run on folio-api. `next dev` stays on the dev Convex
+    // deployment until the Convex code is removed.
+    ...(process.env.NODE_ENV === "production" && {
+      NEXT_PUBLIC_FOLIO_BACKEND: "cloudflare",
+    }),
   },
 };
 
