@@ -1,6 +1,11 @@
 [
   {
-    "hash": "000b996",
+    "hash": "9465bcf",
+    "date": "2026-12-12",
+    "subject": "v0.82.1: record the preview import in the migration spec"
+  },
+  {
+    "hash": "990c6d5",
     "date": "2026-12-12",
     "subject": "v0.82.0: import whole documents from Convex into the Cloudflare backend"
   },
@@ -43,10 +48,5 @@
     "hash": "4b09e88",
     "date": "2026-12-05",
     "subject": "v0.77.1: point folio-api at its real D1 database"
-  },
-  {
-    "hash": "4875540",
-    "date": "2026-12-05",
-    "subject": "v0.77.0: add the folio-api Worker skeleton for the Cloudflare backend"
   }
 ]

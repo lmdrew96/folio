@@ -77,6 +77,7 @@ Some views read **across** documents: DocList, WeekRecap, `folio_whats_new`, `fo
 2. **Do not migrate:** SuperDoc Yjs rows (unset `space`), `reactions` (dropped by Nae), `ydocRooms`, `presence`, `legacyBlocks`, `migrations` bookkeeping. The Convex export zip still holds them if ever needed.
 3. Dry run against a **preview** D1/DO namespace. Verify per-table row counts, then open 3 real documents and compare text with production.
    - *Local rehearsal, Dec 12, with the Dec 5 backup:* 36 documents (35 with content, 1 never written in), 894 blocks + 412 deleted, 60 messages, 42 visits, 16,095 words. Every count matched. Opening all 35 live documents through the real Worker gave identical text in 685 of 687 blocks. The other two are an image caption and a blank line Convex already had out of date; nothing was lost.
+   - *Preview import, Dec 12, same backup:* loaded into `folio-db-preview`, `folio-files-preview` and the preview DocRooms. The counts matched the local rehearsal, with 857 searchable blocks in D1. `ADMIN_TOKEN` was deleted afterwards and the import endpoint returns 404 again. Still to do: compare 3 documents with production by eye, and add `ANTHROPIC_API_KEY` to `folio-preview` so Cleo can answer there.
 4. Cutover, with Nae present:
    1. Close every Folio tab. Nae **pauses the Convex deployment** in its dashboard, so no stale tab can write (this replaces the planned maintenance flag).
    2. Nae runs `npx convex export --prod --include-file-storage --path <zip>`.
