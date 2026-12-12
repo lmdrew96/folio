@@ -1,6 +1,11 @@
 [
   {
-    "hash": "e282510",
+    "hash": "680ede4",
+    "date": "2026-12-12",
+    "subject": "v0.79.1: take the document title back off the page"
+  },
+  {
+    "hash": "419e8b1",
     "date": "2026-12-05",
     "subject": "v0.79.0: run Folio's desk on folio-api behind a flag, with a preview deploy"
   },
@@ -43,10 +48,5 @@
     "hash": "cdcde05",
     "date": "2026-12-05",
     "subject": "v0.75.2: keep the page sheet behind long documents"
-  },
-  {
-    "hash": "723b4a2",
-    "date": "2026-11-22",
-    "subject": "v0.75.1: drop the GitHub source link from What's New"
   }
 ]
