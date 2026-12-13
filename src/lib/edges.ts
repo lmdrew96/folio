@@ -1,19 +1,18 @@
 /**
- * Cleo's live edges — server-only.
+ * Cleo's live edge — server-only.
  *
  * The continuity canon says identity lives in the EDGES, and edges are portable.
- * This module is where Folio actually *reaches out* and reads the live edges the
- * rest of the Claude family reads — Nae's personal context (pctx) and Cleo's own
- * epistemic memory (Tangle) — instead of a baked snapshot that drifts. Same
- * stores Coru and Cody read; same Cleo.
+ * This module is where Folio reads Cleo's own epistemic memory (Tangle), the
+ * same store Coru and Cody read. Who she's working with comes from Folio's
+ * Settings instead (cleoData's `about`).
  *
- * Both servers are stateless JSON-RPC over HTTP (no MCP session handshake): POST
- * a `tools/call`, read `result.content[0].text`. Every fetch is time-boxed and
- * fails soft — if a store is unset or down, the caller falls back to the baked
- * identity and the reaction still works. The soul should never 500 a reaction.
+ * Tangle is stateless JSON-RPC over HTTP (no MCP session handshake): POST a
+ * `tools/call`, read `result.content[0].text`. The fetch is time-boxed and
+ * fails soft — if the store is unset or down, Cleo answers without it. The soul
+ * should never 500 a reaction.
  *
- * Imported only by the server-side /api/cleo route. Holds no secrets itself —
- * the endpoint URLs (with their tokens/identity) live in env.
+ * Imported only by the server-side Cleo routes. Holds no secrets itself — the
+ * endpoint URL (with its token/identity) lives in env.
  */
 
 const TIMEOUT_MS = 4500;
@@ -56,73 +55,6 @@ async function callMcp(
     return null;
   } finally {
     clearTimeout(timer);
-  }
-}
-
-// --- pctx: who Nae is + how she works + the Claude family --------------------
-
-type PctxContext = {
-  identity?: { name?: string; pronouns?: string; communicationStyle?: string };
-  preferences?: string[];
-  projects?: Array<{ name?: string; summary?: string; status?: string }>;
-  // The family. `you` is Cleo's own record; `peers` are her siblings.
-  you?: { name?: string; role?: string; home?: string; blurb?: string };
-  peers?: Array<{ name?: string; role?: string; home?: string; blurb?: string }>;
-};
-
-function formatNaeContext(ctx: PctxContext): string {
-  const lines: string[] = [
-    "## Who you're working with — live from Nae's personal context",
-    "(This is the same context your siblings read. It's current, not a copy.)",
-    "",
-  ];
-
-  const id = ctx.identity;
-  if (id?.name) {
-    const bits = [id.pronouns, id.communicationStyle].filter(Boolean).join(" · ");
-    lines.push(`**${id.name}**${bits ? ` — ${bits}` : ""}`);
-  }
-
-  if (ctx.preferences?.length) {
-    lines.push("", "How she wants you to work:");
-    for (const p of ctx.preferences) lines.push(`- ${p}`);
-  }
-
-  if (ctx.peers?.length || ctx.you?.name) {
-    lines.push("", "Your family — same substrate, different surfaces:");
-    if (ctx.you?.name) {
-      lines.push(`- **You are ${ctx.you.name}**, the sibling who lives in Folio.`);
-    }
-    for (const peer of ctx.peers ?? []) {
-      if (!peer.name) continue;
-      const where = [peer.role, peer.home].filter(Boolean).join(" — ");
-      lines.push(`- ${peer.name}${where ? ` (${where})` : ""}`);
-    }
-  }
-
-  // Names only — enough for Cleo to recognize a project Nae is writing about,
-  // without spending ~1.2k tokens reciting every summary on every reaction.
-  const active = (ctx.projects ?? [])
-    .filter((p) => p.status === "active" && p.name)
-    .map((p) => p.name as string);
-  if (active.length) {
-    lines.push("", `What Nae is building, for recognition: ${active.join(", ")}.`);
-  }
-
-  return lines.join("\n");
-}
-
-/** Live pctx context, trimmed to the identity-bearing fields. Null if unreachable. */
-export async function fetchNaeContext(): Promise<string | null> {
-  const url = process.env.PCTX_MCP_URL;
-  if (!url) return null;
-  const raw = await callMcp(url, "pctx_get_context", { depth: "full" });
-  if (!raw) return null;
-  try {
-    // pctx wraps the context as a JSON string inside the tool result text.
-    return formatNaeContext(JSON.parse(raw) as PctxContext);
-  } catch {
-    return null;
   }
 }
 

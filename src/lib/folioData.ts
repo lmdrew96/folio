@@ -86,6 +86,7 @@ type Application = { prompt: string; wordLimit: number | null; imageUrl: string 
 type Collaborator = { _id: Id<"shares">; invitedEmail: string; displayName?: string; accepted: boolean };
 type Friend = { _id: Id<"friends">; email: string; displayName?: string };
 type ApiKey = { _id: Id<"apiKeys">; label: string; last4: string; createdAt: number; lastUsedAt?: number };
+type Settings = { cleoAbout: string };
 type RecapDocument = {
   id: DocId;
   title: string;
@@ -116,6 +117,7 @@ const QUERIES = {
   "folders:list": query<NoArgs, Folder[]>(() => "/folders", []),
   "friends:list": query<NoArgs, Friend[]>(() => "/friends", []),
   "apiKeys:list": query<NoArgs, ApiKey[]>(() => "/api-keys", []),
+  "settings:get": query<NoArgs, Settings>(() => "/settings", { cleoAbout: "" }),
   "diff:diffSince": query<OnDocument, Diff>((a) => `${doc(a)}/diff`, {
     added: [],
     edited: [],
@@ -134,6 +136,8 @@ type QueryResult<N extends QueryName> = Queries[N]["empty"];
 /** Each mutation, as the request it becomes. */
 const MUTATIONS = {
   "users:upsertUser": (a: { email: string; displayName: string }) => request("POST", "/users/me", a),
+
+  "settings:save": (a: Settings) => request("PUT", "/settings", a),
 
   "documents:create": async (a: { folderId?: FolderId }) =>
     ((await request("POST", "/documents", a)) as { id: DocId }).id,

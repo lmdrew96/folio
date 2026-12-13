@@ -6,10 +6,12 @@ import { DocList } from "./DocList";
 import { ThemeToggle } from "./ThemeToggle";
 import { ChangeLog } from "./ChangeLog";
 import { ConnectAIDialog } from "./ConnectAIDialog";
+import { SettingsDialog } from "./SettingsDialog";
 
 /** The desk: signed-out gets the pitch, signed-in gets their documents. */
 export function HomeScreen() {
   const [connectOpen, setConnectOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   return (
     <div className="flex min-h-dvh flex-col bg-[var(--folio-backdrop)]">
       <header className="flex items-center justify-between px-6 py-3">
@@ -29,6 +31,20 @@ export function HomeScreen() {
               {/* A plug: this is where outside assistants connect in. */}
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M12 22v-5M9 8V2M15 8V2M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSettingsOpen(true)}
+              title="Settings"
+              aria-label="Settings"
+              className="flex h-8 w-8 items-center justify-center rounded-md text-muted transition hover:bg-black/5 hover:text-foreground dark:hover:bg-white/10"
+            >
+              {/* Sliders. A gear at this size looks like the theme toggle's sun. */}
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
+                <circle cx="16" cy="7" r="2" />
+                <circle cx="8" cy="17" r="2" />
               </svg>
             </button>
           </Show>
@@ -67,6 +83,7 @@ export function HomeScreen() {
           <DocList />
         </main>
         {connectOpen && <ConnectAIDialog onClose={() => setConnectOpen(false)} />}
+        {settingsOpen && <SettingsDialog onClose={() => setSettingsOpen(false)} />}
       </Show>
     </div>
   );

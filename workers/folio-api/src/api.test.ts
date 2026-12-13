@@ -4,6 +4,7 @@ import { fakeD1, fakeR2 } from "./testing/fakes";
 import { fakeRooms } from "./testing/fakeRooms";
 import { HttpError, type Ctx } from "./http";
 import { matchRoute } from "./routes";
+import { getSettings, saveSettings } from "./api/settings";
 import { upsertUser } from "./api/users";
 import { createFolder, deleteFolder, listFolders, updateFolder } from "./api/folders";
 import { listFriends } from "./api/friends";
@@ -305,6 +306,22 @@ describe("api keys", () => {
     expect(await statusOf(createApiKey(as("me"), body({ label: "  " })))).toBe(400);
     for (let i = 0; i < 20; i++) await createApiKey(as("me"), body({ label: `k${i}` }));
     expect(await statusOf(createApiKey(as("me"), body({ label: "one too many" })))).toBe(400);
+  });
+});
+
+describe("settings", () => {
+  it("starts empty, then saves, replaces and clears each person's own text", async () => {
+    expect(await read(getSettings(as("me")))).toEqual({ cleoAbout: "" });
+    await saveSettings(as("me"), body({ cleoAbout: "  Be blunt.  " }, "PUT"));
+    expect(await read(getSettings(as("me")))).toEqual({ cleoAbout: "Be blunt." });
+    expect(await read(getSettings(as("other")))).toEqual({ cleoAbout: "" });
+    await saveSettings(as("me"), body({ cleoAbout: "" }, "PUT"));
+    expect(await read(getSettings(as("me")))).toEqual({ cleoAbout: "" });
+  });
+
+  it("refuses text that's too long or missing", async () => {
+    expect(await statusOf(saveSettings(as("me"), body({ cleoAbout: "x".repeat(4001) }, "PUT")))).toBe(400);
+    expect(await statusOf(saveSettings(as("me"), body({}, "PUT")))).toBe(400);
   });
 });
 

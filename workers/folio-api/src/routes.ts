@@ -29,6 +29,7 @@ import {
 } from "./api/live";
 import { getApplicationCheck, getCleoContext, getReviewSources, recordReply } from "./api/cleo";
 import { listFriends } from "./api/friends";
+import { getSettings, saveSettings } from "./api/settings";
 import { upsertUser } from "./api/users";
 
 /** Every signed-in JSON route. The router in index.ts verifies the
@@ -45,6 +46,8 @@ const route = (method: string, path: string, handler: Handler): Route => ({
 
 export const ROUTES: Route[] = [
   route("POST", "/users/me", (ctx, req) => upsertUser(ctx, req)),
+  route("GET", "/settings", (ctx) => getSettings(ctx)),
+  route("PUT", "/settings", (ctx, req) => saveSettings(ctx, req)),
 
   route("GET", "/folders", (ctx) => listFolders(ctx)),
   route("POST", "/folders", (ctx, req) => createFolder(ctx, req)),

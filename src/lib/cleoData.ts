@@ -28,6 +28,9 @@ export type Reply = {
 };
 
 export type CleoData = {
+  /** What they wrote in Settings about how Cleo should know and talk to them.
+   *  Null when empty, or unreadable: Cleo still answers without it. */
+  about(): Promise<string | null>;
   /** What changed since Cleo last looked (as of `asOf`) and the recent chat. */
   context(documentId: string): Promise<{ asOf: number; payload: ReactionPayload; history: MessageRow[] }>;
   application(documentId: string): Promise<ApplicationCheck | null>;
@@ -70,6 +73,14 @@ const fromFolioApi = async (token: string): Promise<CleoData> => {
   const doc = (id: string): string => `/documents/${encodeURIComponent(id)}`;
 
   return {
+    about: async () => {
+      try {
+        return (await read<{ cleoAbout: string }>("/settings"))?.cleoAbout || null;
+      } catch (e) {
+        console.error("Folio: Cleo's settings couldn't be read", e);
+        return null;
+      }
+    },
     context: async (id) =>
       (await read<Awaited<ReturnType<CleoData["context"]>>>(`${doc(id)}/cleo`)) ?? {
         asOf: Date.now(),

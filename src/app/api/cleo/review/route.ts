@@ -2,7 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { SONNET_MODEL } from "@/lib/ai";
 import { cleoData, type ReviewSource } from "@/lib/cleoData";
 import { composeSystemPrompt } from "@/lib/identity";
-import { fetchNaeContext, fetchFolioCanon } from "@/lib/edges";
+import { fetchFolioCanon } from "@/lib/edges";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -71,9 +71,9 @@ export async function POST(req: Request) {
     return new Response("ANTHROPIC_API_KEY is not set on the server.", { status: 500 });
   }
 
-  const [sources, naeContext, folioCanon] = await Promise.all([
+  const [sources, about, folioCanon] = await Promise.all([
     data.reviewSources(documentIds),
-    fetchNaeContext(),
+    data.about(),
     fetchFolioCanon(),
   ]);
   if (sources.length === 0) return new Response("Those documents couldn't be opened.", { status: 404 });
@@ -87,7 +87,7 @@ export async function POST(req: Request) {
       max_tokens: 16000,
       // A study sheet is synthesis, not chat: some thinking earns its keep.
       output_config: { effort: "medium" },
-      system: composeSystemPrompt({ naeContext, folioCanon }),
+      system: composeSystemPrompt({ about, folioCanon }),
       messages: [{ role: "user", content: buildRequest(sources, course, timeZone) }],
     });
     const final = await llm.finalMessage();

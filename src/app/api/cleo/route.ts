@@ -2,13 +2,13 @@ import Anthropic from "@anthropic-ai/sdk";
 import { SONNET_MODEL } from "@/lib/ai";
 import { cleoData, type ApplicationCheck, type MessageRow, type ReactionPayload } from "@/lib/cleoData";
 import { composeSystemPrompt } from "@/lib/identity";
-import { fetchNaeContext, fetchFolioCanon } from "@/lib/edges";
+import { fetchFolioCanon } from "@/lib/edges";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// v1 continuity layer: Cleo arrives with her identity + the LIVE edges her
-// siblings read (Nae's pctx context + her own Tangle continuity), block
+// v1 continuity layer: Cleo arrives with her identity, what the person
+// asking wrote about themselves in Settings, her own Tangle continuity, block
 // attribution, and the real conversation history for this document — assembled
 // fresh per request. Two modes share this route: "reaction" (the zero-effort
 // "React to what changed" button) and "chat" (Nae talking to her directly).
@@ -200,12 +200,11 @@ export async function POST(req: Request) {
   const docId = documentId;
 
   // Fetch everything Cleo arrives with in parallel: the diff, the real
-  // conversation history, and her live edges (Nae's pctx context + her own
-  // Tangle continuity). The edge fetches fail soft — composeSystemPrompt falls
-  // back to baked text.
-  const [{ asOf, payload, history }, naeContext, folioCanon, application] = await Promise.all([
+  // conversation history, what they wrote in Settings, and her own Tangle
+  // continuity. The last two fail soft — composeSystemPrompt leaves them out.
+  const [{ asOf, payload, history }, about, folioCanon, application] = await Promise.all([
     data.context(docId),
-    fetchNaeContext(),
+    data.about(),
     fetchFolioCanon(),
     mode === "check" ? data.application(docId) : null,
   ]);
@@ -224,7 +223,7 @@ export async function POST(req: Request) {
     return new Response("Missing conversation turn", { status: 400 });
   }
 
-  const systemBase = composeSystemPrompt({ naeContext, folioCanon });
+  const systemBase = composeSystemPrompt({ about, folioCanon });
   const ambient = mode === "chat" ? buildDiffReference(payload) : null;
 
   // Prompt caching: the persona + live-edges block is stable across a

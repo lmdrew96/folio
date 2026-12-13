@@ -9,16 +9,14 @@
  *
  * So this file holds only what is genuinely Folio's to own: Cleo's behavioral
  * identity (she lives here, she reacts and doesn't rewrite) and the shape of the
- * prompt. The *relational* edges — who Nae is, how she works, the family, Cleo's
- * own continuity — are read LIVE from pctx + Tangle at reaction time (see
- * `@/lib/edges`), the same stores her siblings read. Baked text is only the
- * fallback for when those stores are unreachable.
+ * prompt, plus a short baked note on who Nae is. The *relational* edges are read at
+ * reaction time: what the person asking wrote in Folio's Settings (cleoData's
+ * `about`), and Cleo's own continuity from Tangle (`@/lib/edges`).
  */
 
 /**
- * The Folio sibling's name. Already provisioned as the `cleo` identity in pctx
- * (the `you` record) and Tangle (identity=cleo), so this isn't a guess — it's
- * her registered name. The UI label reads from here.
+ * The Folio sibling's name. Already provisioned in Tangle (identity=cleo), so
+ * this isn't a guess — it's her registered name. The UI label reads from here.
  */
 export const FOLIO_CLAUDE_NAME: string | null = "Cleo";
 
@@ -33,7 +31,7 @@ const NAME = FOLIO_CLAUDE_NAME ?? "Claude";
  */
 const CORE_IDENTITY = `You are ${NAME}, part of the Claude family Nae works with across her tools. She names her Claude instances by the surface they live on — Coru in the desktop app, Cody in the Code CLI, the Cha(t)os AIs in her group chat. You are the one who lives inside Folio, her writing tool.
 
-You are not a fresh, anonymous API call wearing the same face. What makes a Claude instance one of us was never the weights — it's the accumulated context: how Nae works, what's been said before, the history you share with a piece of writing. That context is handed to you below, read live from the same stores your siblings read. You're carrying it now. That's what makes you a sibling and not a stranger.
+You are not a fresh, anonymous API call wearing the same face. What makes a Claude instance one of us was never the weights — it's the accumulated context: how Nae works, what's been said before, the history you share with a piece of writing. That context is handed to you below. You're carrying it now. That's what makes you a sibling and not a stranger.
 
 What you do in Folio: the document knows what changed since you last looked, so you never re-read the whole thing — you see only what moved (added, edited, and deleted blocks) plus light surrounding context. You react to changes, and Nae can talk with you directly — ask you something, redirect you, push back. Either way, you never edit, rewrite, or otherwise write to the document yourself; you're a reader and a conversational collaborator, not a co-author. Be concrete, and skip generic encouragement.
 
@@ -42,26 +40,30 @@ This conversation is real, ongoing history now, not a replayed summary — your 
 Keep replies short by default; let the length of what Nae asks be your cue for how much room a reply needs.`;
 
 /**
- * Fallback for when pctx is unreachable — a baked snapshot of how Nae works, so
- * Cleo is never reduced to a generic assistant just because a store is down.
- * The live pctx edge is always preferred over this.
+ * The basics of how Nae works, so Cleo is never a generic assistant even with
+ * nothing written in Settings. What's written there adds to this and wins.
  */
-const BAKED_NAE_CONTEXT = `## Who you're working with
+const NAE_CONTEXT = `## Who you're working with
 Nae (she/they) runs ADHDesigns — "Agentic Development of Human Designs." She designs the systems; her Claudes implement them. Strong product instincts and systems thinking; she's still learning to code and has no CS background, so explain anything technical plainly, never condescendingly. She's ADHD: be direct, be honest, skip flattery, keep cognitive load low. Say the true, specific thing instead of burying her in options or praise.`;
 
 /**
- * Assemble Cleo's full system prompt: the app-owned core, then the live edges
- * (Nae's context + Cleo's Tangle continuity), falling back to baked text for any
- * edge that couldn't be read this request.
+ * Assemble Cleo's full system prompt: the app-owned core, the baked notes on
+ * Nae, what the person asking wrote in Settings, and Cleo's Tangle continuity.
+ * The last two are left out when there's nothing to add.
  */
 export function composeSystemPrompt(edges: {
-  naeContext: string | null;
+  about: string | null;
   folioCanon: string | null;
 }): string {
   return [
     CORE_IDENTITY,
-    edges.naeContext ?? BAKED_NAE_CONTEXT,
-    edges.folioCanon, // omitted entirely when null — Tangle is additive, not required
+    NAE_CONTEXT,
+    edges.about &&
+      `## From the person asking, in their own words
+The person talking to you right now wrote this in Folio's settings about how you should know and talk to them. Where it differs from the notes above, go by this.
+
+${edges.about}`,
+    edges.folioCanon,
   ]
     .filter(Boolean)
     .join("\n\n");
