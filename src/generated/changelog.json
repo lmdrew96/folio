@@ -1,5 +1,15 @@
 [
   {
+    "hash": "c5f8fa2",
+    "date": "2026-12-26",
+    "subject": "v0.84.1: keep font and formatting when Enter starts a new paragraph"
+  },
+  {
+    "hash": "9755a2c",
+    "date": "2026-12-12",
+    "subject": "v0.84.0: add a Settings dialog where you tell Cleo how to know you"
+  },
+  {
     "hash": "f0224c6",
     "date": "2026-12-12",
     "subject": "v0.83.2: drop the Convex settings from the example env file"
@@ -38,15 +48,5 @@
     "hash": "45160a7",
     "date": "2026-12-12",
     "subject": "v0.79.1: take the document title back off the page"
-  },
-  {
-    "hash": "419e8b1",
-    "date": "2026-12-05",
-    "subject": "v0.79.0: run Folio's desk on folio-api behind a flag, with a preview deploy"
-  },
-  {
-    "hash": "b0455fc",
-    "date": "2026-12-05",
-    "subject": "v0.78.0: port Folio's cross-document data to D1 on folio-api"
   }
 ]

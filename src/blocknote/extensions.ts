@@ -1,6 +1,7 @@
 /**
  * Folio's additions to the BlockNote editor:
  *   - smartTypography: quotes, dashes, ellipsis and arrows as you type
+ *   - carryFormatting: Enter keeps the font, styles and alignment going
  *   - attribution: the quiet marginal tick showing who last edited a block
  *   - undoSelection: puts the cursor back where it was on undo/redo (ported
  *     from NugNotes, which hit the same y-prosemirror bug)
@@ -15,6 +16,7 @@ import {
   TextSelection,
   type EditorState,
 } from "@tiptap/pm/state";
+import type { Attrs, Mark, Node } from "@tiptap/pm/model";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import {
   relativePositionToAbsolutePosition,
@@ -78,6 +80,98 @@ const typographyPlugin = new Plugin<LastFix>({
 export const smartTypographyExtension = createExtension({
   key: "folioSmartTypography",
   prosemirrorPlugins: [typographyPlugin],
+});
+
+// ---------------------------------------------------------------------------
+// Carry formatting across Enter
+// ---------------------------------------------------------------------------
+//
+// BlockNote splits a block by adding a bare paragraph, which drops both the
+// text styles at the cursor and the block's own alignment and colors. Enter
+// notes them before BlockNote handles the key, and they're put on the new
+// empty line in the same step, so one undo takes back both.
+
+/** Styles that belong to the words they're on, not to the writing after them. */
+const STAYS_BEHIND = new Set(["link", "code"]);
+const CARRIED_PROPS = ["textAlignment", "textColor", "backgroundColor"];
+
+type Carry = { marks: readonly Mark[]; type: string; attrs: Attrs; blockId: unknown; split: boolean } | null;
+const carryKey = new PluginKey<Carry>("folioCarryFormatting");
+
+/** The text block the cursor is in and the BlockNote block around it, or null
+ *  where Enter isn't a new line of prose (tables, code). */
+const cursorBlock = ({ selection: { $from } }: EditorState): { content: Node; blockId: unknown } | null => {
+  if ($from.depth < 1 || !$from.parent.isTextblock || $from.parent.type.spec.code) return null;
+  const container = $from.node($from.depth - 1);
+  return container.type.name === "blockContainer" ? { content: $from.parent, blockId: container.attrs.id } : null;
+};
+
+const formattingToCarry = (state: EditorState): Carry => {
+  const block = cursorBlock(state);
+  // The line after a heading starts as plain body text, as in a word processor.
+  if (!block || block.content.type.name === "heading") return null;
+  const marks = (state.storedMarks ?? state.selection.$from.marks()).filter(
+    (m) => !STAYS_BEHIND.has(m.type.name) && !m.type.spec.blocknoteIgnore,
+  );
+  return { marks, type: block.content.type.name, attrs: block.content.attrs, blockId: block.blockId, split: false };
+};
+
+const carryFormattingPlugin = new Plugin<Carry>({
+  key: carryKey,
+  state: {
+    init: () => null,
+    apply: (tr, value) => {
+      const noted = tr.getMeta(carryKey) as Carry | undefined;
+      if (noted !== undefined) return noted;
+      if (!value || !tr.docChanged || tr.getMeta("appendedTransaction")) return value;
+      // The first change after Enter is the split; any later one ends it.
+      return value.split ? null : { ...value, split: true };
+    },
+  },
+  props: {
+    handleKeyDown(view, event) {
+      if (event.key !== "Enter" || event.shiftKey || event.metaKey || event.ctrlKey || event.altKey) return false;
+      view.dispatch(view.state.tr.setMeta(carryKey, formattingToCarry(view.state)));
+      return false; // BlockNote still does the split
+    },
+  },
+  appendTransaction(trs, _oldState, state) {
+    const carry = carryKey.getState(state);
+    if (!carry?.split || !trs.some((tr) => tr.docChanged)) return null;
+    const block = cursorBlock(state);
+    // Text already after the cursor keeps its own formatting.
+    if (!block || !state.selection.empty || block.content.content.size > 0) return null;
+    const { type, attrs } = block.content;
+    if (type.name !== "paragraph" && type.name !== carry.type) return null;
+
+    const tr = state.tr;
+    if (block.blockId !== carry.blockId) {
+      const pos = state.selection.$from.before();
+      for (const prop of CARRIED_PROPS) {
+        if (prop in attrs && prop in carry.attrs && attrs[prop] !== carry.attrs[prop]) {
+          tr.setNodeAttribute(pos, prop, carry.attrs[prop]);
+        }
+      }
+    }
+    // Last, because any document change clears the stored marks.
+    if (tr.docChanged || !sameMarks(state.storedMarks ?? [], carry.marks)) tr.setStoredMarks(carry.marks);
+    return tr.docChanged || tr.storedMarksSet ? tr : null;
+  },
+});
+
+const sameMarks = (a: readonly Mark[], b: readonly Mark[]): boolean =>
+  a.length === b.length && a.every((m, i) => m.eq(b[i]));
+
+export const carryFormattingExtension = createExtension({
+  key: "folioCarryFormatting",
+  // List items handle Enter themselves; the formatting has to be noted first.
+  runsBefore: [
+    "bullet-list-item-shortcuts",
+    "numbered-list-item-shortcuts",
+    "check-list-item-shortcuts",
+    "toggle-list-item-shortcuts",
+  ],
+  prosemirrorPlugins: [carryFormattingPlugin],
 });
 
 // ---------------------------------------------------------------------------

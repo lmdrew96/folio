@@ -25,6 +25,7 @@ import {
 } from "@/blocknote/rows";
 import {
   attributionExtension,
+  carryFormattingExtension,
   setAttribution,
   smartTypographyExtension,
   undoSelectionExtension,
@@ -66,7 +67,7 @@ export function BlockNoteEditor({ documentId }: { documentId: Id<"documents"> })
   const editor = useCreateBlockNote(
     withCollaboration({
       schema: folioSchema,
-      extensions: [smartTypographyExtension, attributionExtension, undoSelectionExtension],
+      extensions: [smartTypographyExtension, carryFormattingExtension, attributionExtension, undoSelectionExtension],
       collaboration: {
         fragment: ydoc.getXmlFragment(FRAGMENT),
         // No cursors are shared yet; the name is required.
