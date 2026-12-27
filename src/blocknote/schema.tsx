@@ -1,18 +1,18 @@
 /**
- * Folio's BlockNote schema — the defaults plus a per-selection font — and the
- * selection bubble.
+ * Folio's BlockNote schema: the defaults plus a font and a size for any run of
+ * text.
  *
  * The font style stores a key from Folio's curated list (src/lib/fonts.ts),
  * not a CSS value, so it renders through the same font variables as the rest
- * of Folio. Text with no font style is in the document's font.
+ * of Folio. Size is stored as `Npx` (src/lib/cssUnits.ts). Text with neither
+ * is in the document's font at its paragraph or heading size.
+ *
+ * Adding a style or block here? Raise SCHEMA_VERSION in
+ * workers/folio-api/src/room/protocol.ts: a tab still running the old schema
+ * deletes text whose style it doesn't know, so the room has to refuse it.
  */
 import { BlockNoteSchema, defaultStyleSpecs } from "@blocknote/core";
-import {
-  createReactStyleSpec,
-  FormattingToolbar,
-  FormattingToolbarController,
-  getFormattingToolbarItems,
-} from "@blocknote/react";
+import { createReactStyleSpec } from "@blocknote/react";
 import { fontCssValue } from "@/lib/fonts";
 
 const Font = createReactStyleSpec(
@@ -24,26 +24,13 @@ const Font = createReactStyleSpec(
   },
 );
 
+const FontSize = createReactStyleSpec(
+  { type: "fontSize", propSchema: "string" },
+  {
+    render: ({ value, contentRef }) => <span data-font-size={value} style={{ fontSize: value }} ref={contentRef} />,
+  },
+);
+
 export const folioSchema = BlockNoteSchema.create({
-  styleSpecs: { ...defaultStyleSpecs, font: Font },
+  styleSpecs: { ...defaultStyleSpecs, font: Font, fontSize: FontSize },
 });
-
-/** Controls the always-visible row (components/EditorToolbar.tsx) already
- *  has; the selection bubble leaves them out so no control shows twice. */
-const IN_STATIC_TOOLBAR = new Set([
-  "blockTypeSelect",
-  "boldStyleButton",
-  "italicStyleButton",
-  "underlineStyleButton",
-  "strikeStyleButton",
-  "createLinkButton",
-]);
-
-const FolioToolbar = () => {
-  const rest = getFormattingToolbarItems().filter((item) => !IN_STATIC_TOOLBAR.has(String(item.key)));
-  return <FormattingToolbar>{rest}</FormattingToolbar>;
-};
-
-/** The selection bubble: what the static row doesn't carry (colors, alignment,
- *  nesting, table and file tools). Render inside BlockNoteView with `formattingToolbar={false}`. */
-export const FolioFormattingToolbar = () => <FormattingToolbarController formattingToolbar={FolioToolbar} />;

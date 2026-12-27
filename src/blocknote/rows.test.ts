@@ -162,4 +162,9 @@ describe("toRows fonts", () => {
       { type: "textStyle", attrs: { color: "red", fontFamily: "lora" } },
     ]);
   });
+
+  it("keeps a font size", () => {
+    const [row] = toRows([block("p", "paragraph", [text("x", { fontSize: "24px" })])]);
+    expect(row.content).toContain('"fontSize":"24px"');
+  });
 });

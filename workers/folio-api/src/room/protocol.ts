@@ -22,6 +22,17 @@ export const PONG = "pong";
 export const CLOSED_NO_ACCESS = 4403;
 export const CLOSED_GONE = 4404;
 
+/**
+ * Which styles and blocks a client's editor knows (src/blocknote/schema.tsx).
+ * The browser sends it when it opens a room, and the room refuses anything
+ * older: y-prosemirror deletes text carrying a style it doesn't know, and that
+ * deletion would sync to everyone. Raise it whenever the schema gains one, and
+ * deploy folio-api before the app.
+ *   1  before versions were sent
+ *   2  fontSize
+ */
+export const SCHEMA_VERSION = 2;
+
 /** Where BlockNote keeps the document inside its Y.Doc. */
 export const FRAGMENT = "blocknote";
 

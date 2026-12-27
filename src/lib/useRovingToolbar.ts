@@ -37,7 +37,7 @@ export function useRovingToolbar(rootRef: RefObject<HTMLElement | null>) {
       (el) =>
         !el.hasAttribute("disabled") &&
         // An open popover's items are the menu's own business — useDropdownMenu
-        // roves those with Up/Down — and a dialog (InputPopover) owns its own
+        // roves those with Up/Down — and a dialog (a menu's form) owns its own
         // keys too. Only the toolbar row itself roves here.
         !el.closest('[role="menu"], [role="dialog"]') &&
         // Whatever the current breakpoint has collapsed into the More menu.

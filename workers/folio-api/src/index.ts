@@ -11,6 +11,7 @@ import { DOCUMENT_HEADER, MEMBER_HEADER, type Member } from "./docRoom";
 import { HttpError, json, type Ctx } from "./http";
 import { handleMcp } from "./mcp/server";
 import { purgeDeletedDocuments } from "./purge";
+import { SCHEMA_VERSION } from "./room/protocol";
 import { matchRoute } from "./routes";
 
 export { DocRoom } from "./docRoom";
@@ -82,6 +83,10 @@ const whoami = async (request: Request, env: Env): Promise<Response> => {
 const openRoom = async (request: Request, env: Env, documentId: string): Promise<Response> => {
   if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
     return new Response("Expected a WebSocket upgrade", { status: 426 });
+  }
+  // An old tab keeps retrying, unsaved and harmless, until it's refreshed.
+  if (Number(new URL(request.url).searchParams.get("schema") ?? 1) < SCHEMA_VERSION) {
+    return new Response("Refresh Folio to keep editing", { status: 409 });
   }
   const token = websocketToken(request);
   if (!token) return new Response("Unauthorized", { status: 401 });

@@ -6,11 +6,12 @@ import { useTheme } from "next-themes";
 import * as Y from "yjs";
 import { yUndoPluginKey } from "y-prosemirror";
 import { withCollaboration, YUndoExtension } from "@blocknote/core/yjs";
+import { en } from "@blocknote/core/locales";
 import { useCreateBlockNote } from "@blocknote/react";
 import { BlockNoteView } from "@blocknote/mantine";
 import "@blocknote/mantine/style.css";
 import type { Id } from "@/lib/ids";
-import { folioSchema, FolioFormattingToolbar } from "@/blocknote/schema";
+import { folioSchema } from "@/blocknote/schema";
 import { attachRoomSync, type RoomHandle } from "@/lib/roomSync";
 import { registerPendingSaveFlush } from "@/lib/pendingSave";
 import { fontCssValue } from "@/lib/fonts";
@@ -31,6 +32,7 @@ import {
   undoSelectionExtension,
   type BlockAttribution,
 } from "@/blocknote/extensions";
+import { BlockHandle } from "./BlockHandle";
 import { countWords, EditorToolbar, OutlineRail, type OutlineHeading } from "./EditorToolbar";
 import { openRoomSocket, refetchLive, setPresence, useFolioQuery } from "@/lib/folioData";
 
@@ -44,6 +46,12 @@ const SAVE_WAIT_MS = 30_000;
 const OUTLINE_KEY = "folio:outline:visible";
 
 type Connection = "connecting" | "synced" | "degraded" | "failed";
+
+/** Every tool is in the toolbar, so the page only prompts when it's blank. */
+const DICTIONARY = {
+  ...en,
+  placeholders: { ...en.placeholders, default: "", emptyDocument: "Start writing…" },
+};
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -67,6 +75,7 @@ export function BlockNoteEditor({ documentId }: { documentId: Id<"documents"> })
   const editor = useCreateBlockNote(
     withCollaboration({
       schema: folioSchema,
+      dictionary: DICTIONARY,
       extensions: [smartTypographyExtension, carryFormattingExtension, attributionExtension, undoSelectionExtension],
       collaboration: {
         fragment: ydoc.getXmlFragment(FRAGMENT),
@@ -361,8 +370,10 @@ export function BlockNoteEditor({ documentId }: { documentId: Id<"documents"> })
               editable={opened}
               theme={resolvedTheme === "dark" ? "dark" : "light"}
               formattingToolbar={false}
+              slashMenu={false}
+              sideMenu={false}
             >
-              <FolioFormattingToolbar />
+              <BlockHandle />
             </BlockNoteView>
           </div>
         </div>

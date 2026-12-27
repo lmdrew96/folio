@@ -47,6 +47,26 @@
   --folio-folder-violet: #5e5a9e;
   --folio-folder-mecca: #3f6f5e;
 
+  /* Text colors and highlight washes, by the name stored in the document. The
+     "orange" wash is the coral --folio-highlight above. */
+  --folio-text-gray: #9b9a97;
+  --folio-text-brown: #64473a;
+  --folio-text-red: #e03e3e;
+  --folio-text-orange: #d9730d;
+  --folio-text-yellow: #dfab01;
+  --folio-text-green: #4d6461;
+  --folio-text-blue: #0b6e99;
+  --folio-text-purple: #6940a5;
+  --folio-text-pink: #ad1a72;
+  --folio-wash-gray: #ebeced;
+  --folio-wash-brown: #e9e5e3;
+  --folio-wash-red: #fbe4e4;
+  --folio-wash-yellow: #fbf3db;
+  --folio-wash-green: #ddedea;
+  --folio-wash-blue: #ddebf1;
+  --folio-wash-purple: #eae4f2;
+  --folio-wash-pink: #f4dfeb;
+
   /* The prose column's font — Literata by default, overridden inline
      per-document from the curated list in src/lib/fonts.ts. */
   --folio-prose-font: var(--font-literata);
@@ -90,6 +110,24 @@
   --folio-on-coral: #0f1a1c;
   --folio-ink-blue: #7fb0d6;
   --folio-highlight: rgba(240, 138, 110, 0.28);
+
+  --folio-text-gray: #bebdb8;
+  --folio-text-brown: #8e6552;
+  --folio-text-red: #ec4040;
+  --folio-text-orange: #e3790d;
+  --folio-text-yellow: #dfab01;
+  --folio-text-green: #6b8b87;
+  --folio-text-blue: #0e87bc;
+  --folio-text-purple: #8552d7;
+  --folio-text-pink: #da208f;
+  --folio-wash-gray: #9b9a97;
+  --folio-wash-brown: #64473a;
+  --folio-wash-red: #be3434;
+  --folio-wash-yellow: #b58b00;
+  --folio-wash-green: #4d6461;
+  --folio-wash-blue: #0b6e99;
+  --folio-wash-purple: #6940a5;
+  --folio-wash-pink: #ad1a72;
 
   --folio-folder-poppy: #f08a6e;
   --folio-folder-indigo: #7fb0d6;
@@ -229,9 +267,25 @@ html body .bn-container[data-color-scheme] {
   --bn-colors-shadow: color-mix(in srgb, var(--foreground) 18%, transparent);
   --bn-colors-border: var(--folio-paper-edge);
   --bn-colors-side-menu: color-mix(in srgb, var(--foreground) 35%, transparent);
-  /* The toolbar's Highlight button applies BlockNote's "orange" background
-     (components/EditorToolbar.tsx): paint it as the theme's coral wash. */
+  /* The same colors the toolbar's Text color and Highlight menus show. */
+  --bn-colors-highlights-gray-text: var(--folio-text-gray);
+  --bn-colors-highlights-brown-text: var(--folio-text-brown);
+  --bn-colors-highlights-red-text: var(--folio-text-red);
+  --bn-colors-highlights-orange-text: var(--folio-text-orange);
+  --bn-colors-highlights-yellow-text: var(--folio-text-yellow);
+  --bn-colors-highlights-green-text: var(--folio-text-green);
+  --bn-colors-highlights-blue-text: var(--folio-text-blue);
+  --bn-colors-highlights-purple-text: var(--folio-text-purple);
+  --bn-colors-highlights-pink-text: var(--folio-text-pink);
+  --bn-colors-highlights-gray-background: var(--folio-wash-gray);
+  --bn-colors-highlights-brown-background: var(--folio-wash-brown);
+  --bn-colors-highlights-red-background: var(--folio-wash-red);
   --bn-colors-highlights-orange-background: var(--folio-highlight);
+  --bn-colors-highlights-yellow-background: var(--folio-wash-yellow);
+  --bn-colors-highlights-green-background: var(--folio-wash-green);
+  --bn-colors-highlights-blue-background: var(--folio-wash-blue);
+  --bn-colors-highlights-purple-background: var(--folio-wash-purple);
+  --bn-colors-highlights-pink-background: var(--folio-wash-pink);
   --bn-font-family: var(--font-sans);
   --bn-border-radius: 8px;
 }
@@ -300,7 +354,7 @@ html body .bn-container[data-color-scheme] {
   line-height: 1.2;
 }
 
-/* The block handles (⋮⋮ and +) stay quiet until reached for — the page is for
+/* The block handle (⋮⋮) stays quiet until reached for — the page is for
    prose, not for showing off the block model. */
 .folio-blocknote .bn-side-menu {
   opacity: 0.4;
@@ -322,8 +376,7 @@ html body .bn-container[data-color-scheme] {
 }
 
 @media print {
-  .folio-blocknote .bn-side-menu,
-  .folio-blocknote .bn-formatting-toolbar {
+  .folio-blocknote .bn-side-menu {
     display: none !important;
   }
   .folio-blocknote .folio-paper {

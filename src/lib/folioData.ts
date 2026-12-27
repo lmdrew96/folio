@@ -3,7 +3,12 @@
 import { useCallback } from "react";
 import useSWR, { mutate as revalidate } from "swr";
 import type { Diff } from "../../workers/folio-api/src/blocks/diff";
-import type { Attribution, Message, Person } from "../../workers/folio-api/src/room/protocol";
+import {
+  SCHEMA_VERSION,
+  type Attribution,
+  type Message,
+  type Person,
+} from "../../workers/folio-api/src/room/protocol";
 import type { Folder } from "./folders";
 import type { Id } from "./ids";
 import type { RoomSocket } from "./roomSync";
@@ -231,7 +236,7 @@ export const usePresence = (documentId: string): Person[] =>
  *  subprotocol because a browser can't set headers on a socket and URLs end up
  *  in logs. */
 export const openRoomSocket = (documentId: string, token: string): RoomSocket =>
-  new WebSocket(`${folioApiOrigin().replace(/^http/, "ws")}/rooms/${encodeURIComponent(documentId)}`, [
+  new WebSocket(`${folioApiOrigin().replace(/^http/, "ws")}/rooms/${encodeURIComponent(documentId)}?schema=${SCHEMA_VERSION}`, [
     "folio",
     token,
   ]) as unknown as RoomSocket;

@@ -11,7 +11,8 @@ const MARGIN = 8; // px of breathing room kept between a panel and the viewport 
  * While `open`, this measures the panel and shifts it back with `transform`
  * (Tailwind v4's translate utilities use the separate `translate` property,
  * so the two compose; margins wouldn't move a right-anchored panel) and caps
- * its height to the space that's left. Re-runs on window resize and when the
+ * its height to the space that's left. An ancestor that clips its content
+ * narrows that space: mark it `data-clips-panels`. Re-runs on window resize and when the
  * panel's own size changes. Attach the returned ref to the panel element.
  */
 export function useKeepInViewport<T extends HTMLElement>(open: boolean) {
@@ -25,15 +26,17 @@ export function useKeepInViewport<T extends HTMLElement>(open: boolean) {
       el.style.transform = "";
       el.style.maxHeight = "";
       el.style.overflowY = "";
-      const vw = document.documentElement.clientWidth;
+      const clip = el.closest("[data-clips-panels]")?.getBoundingClientRect();
+      const left = Math.max(0, clip?.left ?? 0) + MARGIN;
+      const right = Math.min(document.documentElement.clientWidth, clip?.right ?? Infinity) - MARGIN;
       const vh = window.innerHeight;
       const r = el.getBoundingClientRect();
 
       // Horizontal: shift whichever way it overflows; a panel wider than the
-      // viewport pins to the left margin (its own width class should cap it).
+      // space pins to the left margin (its own width class should cap it).
       let dx = 0;
-      if (r.right > vw - MARGIN) dx = vw - MARGIN - r.right;
-      if (r.left + dx < MARGIN) dx = MARGIN - r.left;
+      if (r.right > right) dx = right - r.right;
+      if (r.left + dx < left) dx = left - r.left;
       if (dx) el.style.transform = `translateX(${dx}px)`;
 
       // Vertical: never move it off its trigger — cap the height so it ends

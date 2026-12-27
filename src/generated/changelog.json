@@ -1,6 +1,11 @@
 [
   {
-    "hash": "cb1f151",
+    "hash": "a313b36",
+    "date": "2026-12-27",
+    "subject": "v0.85.0: put every editor tool in one toolbar"
+  },
+  {
+    "hash": "c6340c7",
     "date": "2026-12-27",
     "subject": "v0.84.4: close the font menu after picking and keep typing in the page"
   },
@@ -43,10 +48,5 @@
     "hash": "ff366a8",
     "date": "2026-12-12",
     "subject": "v0.82.1: record the preview import in the migration spec"
-  },
-  {
-    "hash": "990c6d5",
-    "date": "2026-12-12",
-    "subject": "v0.82.0: import whole documents from Convex into the Cloudflare backend"
   }
 ]

@@ -1,3 +1,5 @@
+import { BODY_FONT_SIZE_PX, cssLengthToPx } from "./cssUnits";
+
 
 export type ExportFormat = "pdf" | "docx" | "md" | "rtf" | "html" | "txt";
 
@@ -28,6 +30,14 @@ const hasMark = (marks: Mark[] | undefined, type: string) =>
 const linkHref = (marks: Mark[] | undefined): string | undefined => {
   const href = marks?.find((m) => m.type === "link")?.attrs?.href;
   return typeof href === "string" ? href : undefined;
+};
+
+/** A run's own font size in half-points (what Word and RTF count in), in
+ *  proportion to the format's body size, or undefined for text at the default.
+ *  Proportional because the page's 18px body isn't 13.5pt in these files. */
+const halfPoints = (marks: Mark[] | undefined, body: number): number | undefined => {
+  const px = cssLengthToPx(marks?.find((m) => m.type === "textStyle")?.attrs?.fontSize as string | undefined);
+  return px ? Math.round((px / BODY_FONT_SIZE_PX) * body) : undefined;
 };
 
 /** A footnote's visible number. In the editor it only exists as CSS
@@ -285,6 +295,8 @@ function rtfInline(nodes: Node[] | undefined): string {
       post = "\\strike0 " + post;
     }
     let run = pre + rtfEscape(n.text) + post;
+    const size = halfPoints(n.marks, 24);
+    if (size) run = `{\\fs${size} ${run}}`;
     const href = linkHref(n.marks);
     if (href) {
       run = `{\\field{\\*\\fldinst{HYPERLINK "${rtfEscape(href)}"}}{\\fldrslt ${run}}}`;
@@ -490,6 +502,7 @@ async function toDocxBlob(doc: Node, title: string): Promise<Blob> {
         strike: hasMark(n.marks, "strike"),
         underline: hasMark(n.marks, "underline") ? {} : undefined,
         font: hasMark(n.marks, "code") ? "Consolas" : undefined,
+        size: halfPoints(n.marks, 20), // Word's body is 10pt when a file sets none
       };
       const href = linkHref(n.marks);
       if (href) {

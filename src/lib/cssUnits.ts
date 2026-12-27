@@ -55,7 +55,10 @@ export function cssLengthToPx(value: string | null | undefined): number | null {
   return length.n * factor;
 }
 
-/** The window FontSizeControl's own commit() enforces. */
+/** Body text on the page: .bn-editor's 1.125rem in globals.css. */
+export const BODY_FONT_SIZE_PX = 18;
+
+/** The smallest and largest size text can be given. */
 export const MIN_FONT_SIZE_PX = 6;
 export const MAX_FONT_SIZE_PX = 160;
 

@@ -182,7 +182,7 @@ export function DocWorkspace({ documentId }: { documentId: Id<"documents"> }) {
             their first requests are always authenticated. */}
         <VisitBaseline documentId={documentId} />
         <div className="flex min-h-0 flex-1">
-          <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          <main data-clips-panels className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
             <DocBody documentId={documentId} />
           </main>
           {/* Resizable sidebar on wide screens; a drawer below lg. */}
