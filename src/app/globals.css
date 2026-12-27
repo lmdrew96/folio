@@ -253,25 +253,51 @@ html body .bn-container[data-color-scheme] {
   text-underline-offset: 3px;
 }
 /* Calm heading tiers for longform — BlockNote's defaults (3em/2em) shout.
+   Sizes go in through BlockNote's own --level / --prev-level variables, which
+   it applies to the block around the <h1>. A font-size on the <h1> itself
+   multiplies with that (1.75em × 3em made a 94px heading), so never set one.
    Headings are set in IM Fell English (one weight, so no faux bold). */
 .folio-blocknote .bn-block-content[data-content-type="heading"] {
+  --level: 1.75em;
   font-family: var(--font-serif);
+}
+.folio-blocknote .bn-block-content[data-content-type="heading"][data-level="2"] {
+  --level: 1.45em;
+}
+.folio-blocknote .bn-block-content[data-content-type="heading"][data-level="3"] {
+  --level: 1.25em;
+}
+.folio-blocknote .bn-block-content[data-content-type="heading"][data-level="4"] {
+  --level: 1.1em;
+}
+.folio-blocknote .bn-block-content[data-content-type="heading"][data-level="5"] {
+  --level: 1em;
+}
+.folio-blocknote .bn-block-content[data-content-type="heading"][data-level="6"] {
+  --level: 0.9em;
+}
+/* The size a heading animates from when its level changes. */
+.folio-blocknote [data-prev-level="1"] {
+  --prev-level: 1.75em;
+}
+.folio-blocknote [data-prev-level="2"] {
+  --prev-level: 1.45em;
+}
+.folio-blocknote [data-prev-level="3"] {
+  --prev-level: 1.25em;
+}
+.folio-blocknote [data-prev-level="4"] {
+  --prev-level: 1.1em;
+}
+.folio-blocknote [data-prev-level="5"] {
+  --prev-level: 1em;
+}
+.folio-blocknote [data-prev-level="6"] {
+  --prev-level: 0.9em;
 }
 .folio-blocknote .bn-block-content[data-content-type="heading"] :is(h1, h2, h3, h4, h5, h6) {
   font-weight: 400;
   line-height: 1.2;
-}
-.folio-blocknote .bn-block-content[data-content-type="heading"] h1 {
-  font-size: 1.75em;
-}
-.folio-blocknote .bn-block-content[data-content-type="heading"] h2 {
-  font-size: 1.4em;
-}
-.folio-blocknote .bn-block-content[data-content-type="heading"] h3 {
-  font-size: 1.2em;
-}
-.folio-blocknote .bn-block-content[data-content-type="heading"] :is(h4, h5, h6) {
-  font-size: 1.05em;
 }
 
 /* The block handles (⋮⋮ and +) stay quiet until reached for — the page is for

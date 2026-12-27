@@ -1,6 +1,11 @@
 [
   {
-    "hash": "7dd8c9b",
+    "hash": "f9c858b",
+    "date": "2026-12-27",
+    "subject": "v0.84.3: stop heading sizes from multiplying"
+  },
+  {
+    "hash": "7097b0f",
     "date": "2026-12-27",
     "subject": "v0.84.2: remove the Convex import script and endpoint"
   },
@@ -43,10 +48,5 @@
     "hash": "86fc18a",
     "date": "2026-12-12",
     "subject": "v0.81.0: bring Cleo and Connect an AI over to the Cloudflare backend"
-  },
-  {
-    "hash": "8f8c025",
-    "date": "2026-12-12",
-    "subject": "v0.80.0: move live document text onto Cloudflare Durable Objects"
   }
 ]
