@@ -1,8 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Id } from "@/lib/ids";
 import { useFolioMutation, useFolioQuery } from "@/lib/folioData";
+
+/** What the server calls a document nobody has named. */
+const UNNAMED = "Untitled";
+/** An unnamed document's field is empty, with "Untitled" as its placeholder,
+ *  so typing a name doesn't add to it. */
+const asDraft = (title: string): string => (title === UNNAMED ? "" : title);
 
 /** The title field in the document header: a local draft that follows the
  *  server title whenever the field isn't focused. */
@@ -11,6 +17,7 @@ export function DocTitleEditor({ documentId }: { documentId: Id<"documents"> }) 
   const rename = useFolioMutation("documents:rename");
   const [draft, setDraft] = useState("");
   const [focused, setFocused] = useState(false);
+  const cancelled = useRef(false);
   const [syncedTitle, setSyncedTitle] = useState<string | null>(null);
 
   // Keep the field synced to the server title whenever we're not mid-edit.
@@ -18,7 +25,7 @@ export function DocTitleEditor({ documentId }: { documentId: Id<"documents"> }) 
   // rather than in an effect, and converges once draft matches.
   if (doc && !focused && doc.title !== syncedTitle) {
     setSyncedTitle(doc.title);
-    setDraft(doc.title);
+    setDraft(asDraft(doc.title));
   }
 
   if (doc === undefined) {
@@ -31,19 +38,19 @@ export function DocTitleEditor({ documentId }: { documentId: Id<"documents"> }) 
   if (doc.role !== "owner") {
     return (
       <span className="w-48 max-w-[40vw] truncate px-1.5 py-0.5 font-serif text-base text-foreground/70">
-        {doc.title || "Untitled"}
+        {doc.title || UNNAMED}
       </span>
     );
   }
 
   const commit = (): void => {
-    const next = draft.trim();
+    const next = draft.trim() || UNNAMED;
     if (next !== doc.title) {
       void rename({ documentId, title: next }).catch((e) =>
         console.error("Folio: rename failed", e),
       );
     }
-    setDraft(next || "Untitled"); // reflect the effective title immediately
+    setDraft(asDraft(next)); // reflect the effective title immediately
   };
 
   return (
@@ -53,18 +60,22 @@ export function DocTitleEditor({ documentId }: { documentId: Id<"documents"> }) 
       onFocus={() => setFocused(true)}
       onBlur={() => {
         setFocused(false);
-        commit();
+        if (cancelled.current) setDraft(asDraft(doc.title));
+        else commit();
+        cancelled.current = false;
       }}
       onKeyDown={(e) => {
+        if (e.nativeEvent.isComposing) return;
         if (e.key === "Enter") {
           e.preventDefault();
           e.currentTarget.blur();
+          document.querySelector<HTMLElement>(".folio-blocknote .bn-editor")?.focus(); // on to the writing
         } else if (e.key === "Escape") {
-          setDraft(doc.title);
+          cancelled.current = true;
           e.currentTarget.blur();
         }
       }}
-      placeholder="Untitled"
+      placeholder={UNNAMED}
       aria-label="Document title"
       className="w-48 max-w-[40vw] truncate rounded bg-transparent px-1.5 py-0.5 font-serif text-base text-foreground/70 outline-none transition placeholder:text-muted hover:bg-black/5 focus:bg-black/5 focus:text-foreground dark:hover:bg-white/10 dark:focus:bg-white/10"
     />

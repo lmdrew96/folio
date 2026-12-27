@@ -1,6 +1,11 @@
 [
   {
-    "hash": "9422f9c",
+    "hash": "4ce664b",
+    "date": "2026-12-27",
+    "subject": "v0.86.3: let typing a title replace \"Untitled\""
+  },
+  {
+    "hash": "ae6ba53",
     "date": "2026-12-27",
     "subject": "v0.86.2: turn three hyphens on their own line into a divider"
   },
@@ -43,10 +48,5 @@
     "hash": "9755a2c",
     "date": "2026-12-12",
     "subject": "v0.84.0: add a Settings dialog where you tell Cleo how to know you"
-  },
-  {
-    "hash": "f0224c6",
-    "date": "2026-12-12",
-    "subject": "v0.83.2: drop the Convex settings from the example env file"
   }
 ]
