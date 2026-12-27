@@ -9,8 +9,8 @@ import { createExtension } from "@blocknote/core";
 import type { Node } from "@tiptap/pm/model";
 import { Plugin, PluginKey, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
-import { yUndoPluginKey } from "y-prosemirror";
 import type { FolioEditor } from "./commands";
+import { dispatchAlone } from "./undo";
 
 export type FindOptions = { matchCase: boolean; wholeWord: boolean };
 export type FindMatch = { from: number; to: number };
@@ -177,14 +177,6 @@ export const readSearch = (state: EditorState): Pick<FindState, "matches" | "act
 const replaceMatch = (tr: Transaction, doc: Node, { from, to }: FindMatch, text: string): void => {
   if (text) tr.replaceWith(from, to, doc.type.schema.text(text, doc.nodeAt(from)?.marks));
   else tr.delete(from, to);
-};
-
-/** Dispatch as an undo step of its own, not merged with typing around it. */
-const dispatchAlone = (view: EditorView, tr: Transaction): void => {
-  const undoManager = yUndoPluginKey.getState(view.state)?.undoManager;
-  undoManager?.stopCapturing();
-  view.dispatch(tr);
-  undoManager?.stopCapturing();
 };
 
 /** Replace the current match and move on to the next. */

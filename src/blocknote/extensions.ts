@@ -1,6 +1,7 @@
 /**
  * Folio's additions to the BlockNote editor:
- *   - smartTypography: quotes, dashes, ellipsis and arrows as you type
+ *   - smartTypography: quotes, dashes, ellipsis and arrows as you type, and
+ *     `---` on a line of its own for a divider
  *   - carryFormatting: Enter keeps the font, styles and alignment going, and
  *     Tab keeps the styles waiting to be typed
  *   - attribution: the quiet marginal tick showing who last edited a block
@@ -19,7 +20,7 @@ import {
   type Transaction,
 } from "@tiptap/pm/state";
 import type { Attrs, Mark, Node } from "@tiptap/pm/model";
-import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import {
   relativePositionToAbsolutePosition,
   ySyncPluginKey,
@@ -28,6 +29,7 @@ import {
 } from "y-prosemirror";
 import { relativeTime } from "@/lib/time";
 import { smartTypography } from "./typography";
+import { dispatchAlone } from "./undo";
 
 // ---------------------------------------------------------------------------
 // Smart typography
@@ -37,6 +39,40 @@ import { smartTypography } from "./typography";
  *  (the same escape hatch TipTap's input rules had). */
 type LastFix = { from: number; to: number; typed: string } | null;
 const typographyKey = new PluginKey<LastFix>("folioTypography");
+
+/**
+ * On the third hyphen of `---` alone on a line, make it a divider with the
+ * cursor on the line below. BlockNote has this rule too, but by then the first
+ * two hyphens are already a dash.
+ */
+const turnIntoDivider = (view: EditorView): boolean => {
+  const { selection, schema } = view.state;
+  const { $from } = selection;
+  const line = cursorBlock(view.state)?.content;
+  // "—" is what iOS makes of two hyphens.
+  if (line?.type.name !== "paragraph" || !/^(--|–|—)$/.test(line.textContent)) return false;
+  if ($from.parentOffset !== line.content.size) return false;
+
+  const marks = $from.marks().filter((m) => !STAYS_BEHIND.has(m.type.name));
+  // First what was typed, so that's what undo brings back.
+  view.dispatch(view.state.tr.replaceWith($from.start(), $from.pos, schema.text("---", marks)));
+
+  const { tr } = view.state;
+  const $end = view.state.selection.$from;
+  const start = $end.before();
+  tr.replaceWith(start, $end.after(), schema.nodes.divider.create());
+  // The line below: one nested under this, or the next block if it's text.
+  const $below = tr.doc.resolve(start + 1);
+  const next = $below.nodeAfter?.firstChild ?? tr.doc.resolve($below.after()).nodeAfter;
+  if (!next?.firstChild?.isTextblock) {
+    tr.insert($below.after(), schema.nodes.blockContainer.create(null, schema.nodes.paragraph.create()));
+  }
+  tr.setSelection(Selection.near(tr.doc.resolve(start + 1), 1));
+  dispatchAlone(view, tr.scrollIntoView());
+  // After, because BlockNote giving the new line its id clears them.
+  if (view.state.selection.$from.parent.content.size === 0) view.dispatch(view.state.tr.setStoredMarks(marks));
+  return true;
+};
 
 const typographyPlugin = new Plugin<LastFix>({
   key: typographyKey,
@@ -55,6 +91,7 @@ const typographyPlugin = new Plugin<LastFix>({
       const $from = state.doc.resolve(from);
       if ($from.parent.type.spec.code) return false; // code blocks stay literal
       if ($from.marks().some((m) => m.type.name === "code")) return false;
+      if (text === "-" && from === to && turnIntoDivider(view)) return true;
       const before = $from.parent.textBetween(0, $from.parentOffset, undefined, "￼") + text;
       const fix = smartTypography(before);
       if (!fix) return false;

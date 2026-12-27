@@ -1,6 +1,11 @@
 [
   {
-    "hash": "b9ab67c",
+    "hash": "9422f9c",
+    "date": "2026-12-27",
+    "subject": "v0.86.2: turn three hyphens on their own line into a divider"
+  },
+  {
+    "hash": "3eba9e8",
     "date": "2026-12-27",
     "subject": "v0.86.1: keep font and formatting when a new line is indented"
   },
@@ -43,10 +48,5 @@
     "hash": "f0224c6",
     "date": "2026-12-12",
     "subject": "v0.83.2: drop the Convex settings from the example env file"
-  },
-  {
-    "hash": "2ca0d93",
-    "date": "2026-12-12",
-    "subject": "v0.83.1: remove Convex from the app and run local development on folio-api"
   }
 ]
