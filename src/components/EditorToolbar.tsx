@@ -305,11 +305,11 @@ export function EditorToolbar({
     {
       id: "size",
       group: 1,
-      rank: 9,
+      rank: 5,
       label: "Font size",
       trigger: (
         <>
-          <span className="min-w-6 text-left tabular-nums">{state?.fontSize || "Size"}</span>
+          <span className="w-8 text-left tabular-nums">{state?.fontSize || "Size"}</span>
           <Caret />
         </>
       ),
@@ -474,7 +474,7 @@ export function EditorToolbar({
     {
       id: "lists",
       group: 5,
-      rank: 5,
+      rank: 6,
       label: "Lists",
       trigger: (
         <>
@@ -533,21 +533,21 @@ export function EditorToolbar({
     {
       id: "find",
       group: 7,
-      rank: 8,
+      rank: 9,
       label: "Find & replace",
       buttons: (done) => panelButton("Find & replace", "Find", findOpen, onToggleFind, done),
     },
     {
       id: "outline",
       group: 7,
-      rank: 6,
+      rank: 7,
       label: "Outline",
       buttons: (done) => panelButton("Outline", "Outline", outlineOpen, onToggleOutline, done),
     },
     {
       id: "words",
       group: 7,
-      rank: 7,
+      rank: 8,
       label: words.label,
       trigger: (
         <span className="tabular-nums" aria-live="polite">
@@ -878,18 +878,25 @@ function useWordReadout(documentId: Id<"documents">, wordCount: number, selected
   const setWordGoal = useFolioMutation("documents:setWordGoal");
   const goal = doc?.wordGoal;
   const minutes = Math.max(1, Math.ceil(wordCount / WORDS_PER_MINUTE));
-  const words =
-    selectedWordCount > 0
-      ? `${selectedWordCount.toLocaleString()} / ${wordCount.toLocaleString()} words`
-      : goal
-        ? `${wordCount.toLocaleString()} / ${goal.toLocaleString()} words`
-        : `${wordCount.toLocaleString()} words`;
+  const total = wordCount.toLocaleString();
+  const unselected = goal ? `${total} / ${goal.toLocaleString()} words` : `${total} words`;
+  const words = selectedWordCount > 0 ? `${selectedWordCount.toLocaleString()} / ${total} words` : unselected;
+  const shown = selectedWordCount > 0 ? `${selectedWordCount.toLocaleString()} / ${total}` : unselected;
 
   return {
     label: `${words}, ${minutes} min read — ${goal ? "edit" : "set a"} word goal`,
     text: (
       <>
-        {words}
+        {/* As wide as it gets, so selecting text can't push a tool into ⋯. */}
+        <span className="inline-grid text-right *:[grid-area:1/1]">
+          <span>{shown}</span>
+          <span aria-hidden="true" className="invisible">
+            {unselected}
+          </span>
+          <span aria-hidden="true" className="invisible">
+            {total} / {total}
+          </span>
+        </span>
         <span className="hidden 2xl:inline"> · {minutes} min read</span>
       </>
     ),

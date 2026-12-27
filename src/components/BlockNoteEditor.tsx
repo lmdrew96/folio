@@ -7,6 +7,7 @@ import { useTheme } from "next-themes";
 import * as Y from "yjs";
 import { yUndoPluginKey } from "y-prosemirror";
 import { withCollaboration, YUndoExtension } from "@blocknote/core/yjs";
+import { FilePanelExtension } from "@blocknote/core/extensions";
 import { en } from "@blocknote/core/locales";
 import { useCreateBlockNote } from "@blocknote/react";
 import { BlockNoteView } from "@blocknote/mantine";
@@ -402,6 +403,20 @@ export function BlockNoteEditor({ documentId }: { documentId: Id<"documents"> })
     editor.focus();
   };
 
+  // Tab stays in the text. BlockNote lets the browser have it when a line can't
+  // be indented (the first one has nothing to go under) and whenever text is
+  // selected. Shift+Tab on a line that isn't indented still goes to the toolbar,
+  // so the keyboard has a way out.
+  const keepTab = (e: React.KeyboardEvent) => {
+    if (e.key !== "Tab" || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (!editor.domElement?.contains(e.target as Node)) return;
+    if (editor.getExtension(FilePanelExtension)?.store.state !== undefined) return; // Tab goes into the panel
+    if (e.shiftKey && !editor.canUnnestBlock()) return;
+    e.preventDefault();
+    if (e.shiftKey) editor.unnestBlock();
+    else if (editor.canNestBlock()) editor.nestBlock();
+  };
+
   // Files dropped anywhere around the page go in it, rather than replacing
   // Folio with the picture. Runs after BlockNote, which leaves files alone.
   const hasFiles = (e: React.DragEvent) => e.dataTransfer.types.includes("Files");
@@ -420,6 +435,7 @@ export function BlockNoteEditor({ documentId }: { documentId: Id<"documents"> })
       className="folio-blocknote relative flex min-h-0 flex-1 flex-col"
       onDragOver={(e) => hasFiles(e) && e.preventDefault()}
       onDrop={dropFiles}
+      onKeyDown={keepTab}
     >
       <EditorToolbar
         editor={editor}

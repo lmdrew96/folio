@@ -1,6 +1,11 @@
 [
   {
-    "hash": "b16352f",
+    "hash": "94a3236",
+    "date": "2026-12-27",
+    "subject": "v0.87.1: fix the cursor jump, vanishing size menu and Tab leaving the page"
+  },
+  {
+    "hash": "009b412",
     "date": "2026-12-27",
     "subject": "v0.87.0: add images from your device"
   },
@@ -43,10 +48,5 @@
     "hash": "c6340c7",
     "date": "2026-12-27",
     "subject": "v0.84.4: close the font menu after picking and keep typing in the page"
-  },
-  {
-    "hash": "bdacc27",
-    "date": "2026-12-27",
-    "subject": "v0.84.3: stop heading sizes from multiplying"
   }
 ]
