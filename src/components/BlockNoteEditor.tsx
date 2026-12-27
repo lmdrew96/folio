@@ -34,6 +34,7 @@ import {
   type BlockAttribution,
 } from "@/blocknote/extensions";
 import { findExtension } from "@/blocknote/find";
+import { pasteHandler } from "@/blocknote/pasteStyles";
 import { BlockHandle } from "./BlockHandle";
 import { FindReplace } from "./FindReplace";
 import { countWords, EditorToolbar } from "./EditorToolbar";
@@ -82,6 +83,7 @@ export function BlockNoteEditor({ documentId }: { documentId: Id<"documents"> })
     withCollaboration({
       schema: folioSchema,
       dictionary: DICTIONARY,
+      pasteHandler,
       extensions: [smartTypographyExtension, carryFormattingExtension, attributionExtension, undoSelectionExtension, findExtension],
       collaboration: {
         fragment: ydoc.getXmlFragment(FRAGMENT),

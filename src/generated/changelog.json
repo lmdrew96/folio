@@ -1,6 +1,11 @@
 [
   {
-    "hash": "9a842a9",
+    "hash": "84f80cb",
+    "date": "2026-12-27",
+    "subject": "v0.86.5: keep color, font and size when pasting"
+  },
+  {
+    "hash": "3064061",
     "date": "2026-12-27",
     "subject": "v0.86.4: open the outline over the page when there's no room beside it"
   },
@@ -43,10 +48,5 @@
     "hash": "7097b0f",
     "date": "2026-12-27",
     "subject": "v0.84.2: remove the Convex import script and endpoint"
-  },
-  {
-    "hash": "e58521f",
-    "date": "2026-12-26",
-    "subject": "v0.84.1: keep font and formatting when Enter starts a new paragraph"
   }
 ]
