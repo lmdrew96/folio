@@ -11,7 +11,7 @@ import {
 } from "../http";
 
 /**
- * The owner's private filing system: the port of convex/folders.ts. Folders
+ * The owner's private filing system. Folders
  * nest (parent_id), carry a curated color key, and never delete documents:
  * removing a folder moves its documents and subfolders up one level.
  */

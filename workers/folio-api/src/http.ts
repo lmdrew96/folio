@@ -3,7 +3,7 @@ import type { DocRoom } from "./docRoom";
 /**
  * Small HTTP helpers shared by the routes. A route throws HttpError for any
  * expected failure; the router turns it into `{ error }` with that status.
- * Messages are written for the person using Folio, as Convex's were.
+ * Messages are written for the person using Folio.
  */
 export class HttpError extends Error {
   constructor(
@@ -66,5 +66,5 @@ export const numOrNull = (body: Record<string, unknown>, key: string): number | 
   return value;
 };
 
-/** SQLite NULL ↔ the `undefined` Convex returned for an unset field. */
+/** SQLite NULL ↔ `undefined`, so JSON leaves an unset field out. */
 export const opt = <T>(value: T | null): T | undefined => (value === null ? undefined : value);

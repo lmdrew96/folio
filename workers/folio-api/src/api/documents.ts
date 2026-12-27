@@ -16,12 +16,10 @@ import { ownFolder } from "./folders";
 import { rememberFriend } from "./friends";
 
 /**
- * Document metadata: the port of the metadata half of convex/documents.ts.
+ * Document metadata.
  * What reads a document's text is in live.ts; the 30-day purge of deleted
  * documents is in ../purge.ts.
- *
- * Response shapes match what the Convex functions returned (`_id`, unset
- * fields omitted), so the client swap in CF 2b is mostly a transport change.
+ * Responses use `_id` and leave out unset fields.
  */
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;

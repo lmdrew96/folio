@@ -2,8 +2,7 @@ import { changeOf } from "./diff";
 import { blockMarkdown } from "./markdown";
 import { liveRows, parse, textOf, type BlockRow } from "./rows";
 
-/** What Cleo reads from a document's blocks: the port of reactionPayload
- *  (convex/diff.ts) and of the drafts in convex/documents.ts. */
+/** What Cleo reads from a document's blocks. */
 
 export type ReactionItem = {
   blockId: string;

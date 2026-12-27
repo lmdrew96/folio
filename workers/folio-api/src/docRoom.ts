@@ -22,7 +22,7 @@ import {
   type RoomMessage,
 } from "./room/protocol";
 import type { Attribution, Message, MessageKind } from "./room/protocol";
-import { RefusedError, RoomStore, type Census, type RoomContent } from "./room/store";
+import { RefusedError, RoomStore, type RoomContent } from "./room/store";
 import { writeSummary } from "./room/summary";
 
 /** Who a socket belongs to. The Worker sets this header only after verifying
@@ -273,16 +273,6 @@ export class DocRoom extends DurableObject<Env> {
     const words = this.store.summary().wordCount;
     await this.sendSummary();
     return words;
-  }
-
-  /** Whether anything has been written here yet. */
-  isEmpty(): boolean {
-    return this.store.isEmpty();
-  }
-
-  /** What the room holds, for the import to check against what it sent. */
-  census(): Census {
-    return this.store.census();
   }
 
   /** Close the sockets of someone who lost access, or everyone's (a deleted

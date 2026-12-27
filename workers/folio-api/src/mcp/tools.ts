@@ -3,7 +3,7 @@ import { lastVisit, visitStatement } from "../api/visits";
 import type { Ctx } from "../http";
 
 /**
- * What each MCP tool does (the port of convex/mcpData.ts). Lists, search and
+ * What each MCP tool does. Lists, search and
  * "what changed where" read D1; a document's own text comes from its DocRoom.
  * Every tool is limited to what the key's owner can open.
  */

@@ -3,8 +3,8 @@ import { blockMarkdown } from "./markdown";
 import { liveRows, parse, textOf, wordsIn, type BlockRow } from "./rows";
 
 /**
- * What changed in a document since someone last looked: the port of
- * convex/diff.ts, as plain functions over a document's block rows. `since` is
+ * What changed in a document since someone last looked, as plain functions
+ * over a document's block rows. `since` is
  * the watcher's watermark (D1 `visits`), or null if they've never looked.
  */
 

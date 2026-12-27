@@ -1,6 +1,5 @@
 /**
- * Owner or accepted-share access to a document, on D1: the port of
- * convex/access.ts `resolveAccessForUser`. Returns null for "not found" and
+ * Owner or accepted-share access to a document, on D1. Returns null for "not found" and
  * "found but no access" alike, so a caller never learns whether a document it
  * can't open exists. Soft-deleted documents count as not found.
  */

@@ -1,7 +1,7 @@
 import { badRequest, json, noContent, notFound, opt, readBody, str, type Ctx } from "../http";
 
 /**
- * Per-user API keys for the MCP door: the port of convex/apiKeys.ts. A key
+ * Per-user API keys for the MCP door. A key
  * reaches exactly what its owner can see in the app, read-only. Keys are
  * `fo_` + 64 hex chars (256 random bits); only a SHA-256 is stored, and the
  * plaintext is returned once, at creation.

@@ -88,15 +88,11 @@ export type Summary = {
   changed: { blockId: string; type: string; author: string; updatedAt: number; text: string }[];
 };
 
-/** A whole document's content, written in one go (a review sheet, the import). */
+/** A whole document's content, written in one go (a review sheet). */
 export type RoomContent = {
-  blocks: (Omit<BlockRow, "position"> & { position?: number })[];
-  messages?: MessageRow[];
+  blocks: Omit<BlockRow, "position">[];
   updates: Uint8Array[];
 };
-
-/** How much a room holds. */
-export type Census = { blocks: number; deleted: number; messages: number; ydocBytes: number; words: number };
 
 const BLOCK_COLUMNS =
   "block_id, position, type, content, author, author_name, created_at, last_edited_at, deleted_at, previous_content";
@@ -216,8 +212,8 @@ export class RoomStore {
   }
 
   /**
-   * Bring the rows in line with the document the editor sent (the port of
-   * convex/blocks.ts reconcile). Returns whether anything changed.
+   * Bring the rows in line with the document the editor sent.
+   * Returns whether anything changed.
    *   new id → insert · changed → update, crediting `actor` if the words or
    *   structure changed, not just the styling · moved → position only ·
    *   gone → tombstone · back again (undo) → revived
@@ -358,7 +354,10 @@ export class RoomStore {
 
   addMessage(m: Omit<MessageRow, "id" | "created_at">, now = Date.now()): string {
     const id = crypto.randomUUID();
-    this.insertMessage({ ...m, id, created_at: now });
+    this.sql.exec(
+      "INSERT INTO messages (id, author, author_name, kind, content, summary, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      id, m.author, m.author_name, m.kind, m.content, m.summary, now,
+    );
     this.sql.exec(
       "DELETE FROM messages WHERE seq <= (SELECT seq FROM messages ORDER BY seq DESC LIMIT 1 OFFSET ?)",
       MESSAGES_KEEP,
@@ -366,31 +365,7 @@ export class RoomStore {
     return id;
   }
 
-  private insertMessage(m: MessageRow): void {
-    this.sql.exec(
-      "INSERT INTO messages (id, author, author_name, kind, content, summary, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-      m.id, m.author, m.author_name, m.kind, m.content, m.summary, m.created_at,
-    );
-  }
-
   // --- whole-document write ---
-
-  isEmpty(): boolean {
-    const { blocks, deleted, messages, ydocBytes } = this.census();
-    return blocks + deleted + messages + ydocBytes === 0;
-  }
-
-  census(): Census {
-    const rows = this.rows();
-    const one = (query: string): number => this.sql.exec<{ n: number }>(query).one().n;
-    return {
-      blocks: rows.filter((r) => r.deleted_at === null).length,
-      deleted: rows.filter((r) => r.deleted_at !== null).length,
-      messages: one("SELECT COUNT(*) AS n FROM messages"),
-      ydocBytes: one("SELECT COALESCE(SUM(LENGTH(bytes)), 0) AS n FROM ydoc_updates"),
-      words: wordCount(rows),
-    };
-  }
 
   /** Replace everything in the room with `content`, all or nothing. */
   replaceContent(content: RoomContent): void {
@@ -403,11 +378,10 @@ export class RoomStore {
       content.blocks.forEach((b, i) =>
         this.sql.exec(
           `INSERT INTO blocks (${BLOCK_COLUMNS}, rev) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          b.block_id, b.position ?? i + 1, b.type, b.content, b.author, b.author_name, b.created_at,
+          b.block_id, i + 1, b.type, b.content, b.author, b.author_name, b.created_at,
           b.last_edited_at, b.deleted_at, b.previous_content, rev,
         ),
       );
-      for (const m of content.messages ?? []) this.insertMessage(m);
       const latest = liveRows(this.rows()).reduce<BlockRow | null>(
         (best, r) => (best === null || r.last_edited_at > best.last_edited_at ? r : best),
         null,

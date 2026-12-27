@@ -65,8 +65,8 @@ export const stripStyle = (node: unknown): unknown => {
   return out;
 };
 
-/** Deep equality that ignores key order (rows imported from Convex may have
- *  their keys in a different order than the editor writes them). */
+/** Deep equality that ignores key order (older rows, imported in
+ *  Dec 2026, can have their keys in a different order than the editor writes them). */
 export const deepEqual = (a: unknown, b: unknown): boolean => {
   if (a === b) return true;
   if (a === null || b === null || typeof a !== "object" || typeof b !== "object") return false;

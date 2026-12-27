@@ -3,8 +3,8 @@ import { TOOLS } from "./definitions";
 import { callTool, ToolError, type McpEnv } from "./tools";
 
 /**
- * Folio's read-only MCP server: any user's door for the AI of their choice
- * (the port of convex/http.ts). A personal API key, made under "Connect an AI"
+ * Folio's read-only MCP server: any user's door for the AI of their
+ * choice. A personal API key, made under "Connect an AI"
  * on the desk, reaches exactly what its owner can open, and nothing it can
  * call changes a document.
  *
