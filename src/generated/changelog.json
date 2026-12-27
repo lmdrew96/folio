@@ -1,6 +1,11 @@
 [
   {
-    "hash": "462eb44",
+    "hash": "b9ab67c",
+    "date": "2026-12-27",
+    "subject": "v0.86.1: keep font and formatting when a new line is indented"
+  },
+  {
+    "hash": "3461a78",
     "date": "2026-12-27",
     "subject": "v0.86.0: bring back find and replace"
   },
@@ -43,10 +48,5 @@
     "hash": "2ca0d93",
     "date": "2026-12-12",
     "subject": "v0.83.1: remove Convex from the app and run local development on folio-api"
-  },
-  {
-    "hash": "9abc436",
-    "date": "2026-12-12",
-    "subject": "v0.83.0: run Folio on its own Cloudflare backend instead of Convex"
   }
 ]

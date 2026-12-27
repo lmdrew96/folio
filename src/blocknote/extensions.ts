@@ -1,7 +1,8 @@
 /**
  * Folio's additions to the BlockNote editor:
  *   - smartTypography: quotes, dashes, ellipsis and arrows as you type
- *   - carryFormatting: Enter keeps the font, styles and alignment going
+ *   - carryFormatting: Enter keeps the font, styles and alignment going, and
+ *     Tab keeps the styles waiting to be typed
  *   - attribution: the quiet marginal tick showing who last edited a block
  *   - undoSelection: puts the cursor back where it was on undo/redo (ported
  *     from NugNotes, which hit the same y-prosemirror bug)
@@ -15,6 +16,7 @@ import {
   Selection,
   TextSelection,
   type EditorState,
+  type Transaction,
 } from "@tiptap/pm/state";
 import type { Attrs, Mark, Node } from "@tiptap/pm/model";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
@@ -135,9 +137,10 @@ const carryFormattingPlugin = new Plugin<Carry>({
       return false; // BlockNote still does the split
     },
   },
-  appendTransaction(trs, _oldState, state) {
+  appendTransaction(trs, oldState, state) {
+    if (!trs.some((tr) => tr.docChanged)) return null;
     const carry = carryKey.getState(state);
-    if (!carry?.split || !trs.some((tr) => tr.docChanged)) return null;
+    if (!carry?.split) return keepPendingStyles(oldState, state);
     const block = cursorBlock(state);
     // Text already after the cursor keeps its own formatting.
     if (!block || !state.selection.empty || block.content.content.size > 0) return null;
@@ -158,6 +161,22 @@ const carryFormattingPlugin = new Plugin<Carry>({
     return tr.docChanged || tr.storedMarksSet ? tr : null;
   },
 });
+
+/** Styles waiting for the next letter are cleared by any change to the document.
+ *  Put them back if the cursor's own line didn't change: it was indented with
+ *  Tab, say, or someone else edited another one. */
+const keepPendingStyles = (before: EditorState, after: EditorState): Transaction | null => {
+  if (!before.storedMarks || after.storedMarks || !before.selection.empty || !after.selection.empty) return null;
+  const was = cursorBlock(before);
+  const is = cursorBlock(after);
+  const untouched =
+    was &&
+    is &&
+    was.blockId === is.blockId &&
+    was.content.content.eq(is.content.content) &&
+    before.selection.$from.parentOffset === after.selection.$from.parentOffset;
+  return untouched ? after.tr.setStoredMarks(before.storedMarks) : null;
+};
 
 const sameMarks = (a: readonly Mark[], b: readonly Mark[]): boolean =>
   a.length === b.length && a.every((m, i) => m.eq(b[i]));
