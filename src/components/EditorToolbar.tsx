@@ -1,12 +1,15 @@
 "use client";
 
-import { useEffect, useReducer, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEditorState } from "@blocknote/react";
 import type { Id } from "@/lib/ids";
 import type { folioSchema } from "@/blocknote/schema";
 import { useRovingToolbar } from "@/lib/useRovingToolbar";
 import { useKeepInViewport } from "@/lib/useKeepInViewport";
 import { EXPORT_FORMATS, type ExportFormat } from "@/lib/export";
+import { FONT_OPTIONS, fontCssValue } from "@/lib/fonts";
 import { InputPopover } from "./InputPopover";
+import { ToolbarMenu, ToolbarMenuItem } from "./ToolbarMenu";
 import { useFolioMutation, useFolioQuery } from "@/lib/folioData";
 
 type FolioEditor = typeof folioSchema.BlockNoteEditor;
@@ -43,7 +46,8 @@ function targetBlocks(editor: FolioEditor): FolioBlock[] {
   return editor.getSelection()?.blocks ?? [editor.getTextCursorPosition().block];
 }
 
-/** What the toolbar reflects, read fresh from the editor on every change. */
+/** What the toolbar reflects, read from the editor after every transaction —
+ *  which includes a style switched on for the text about to be typed. */
 function readState(editor: FolioEditor) {
   try {
     const styles = editor.getActiveStyles();
@@ -61,6 +65,7 @@ function readState(editor: FolioEditor) {
       underline: Boolean(styles.underline),
       strike: Boolean(styles.strike),
       highlight: styles.backgroundColor === HIGHLIGHT,
+      font: styles.font as string | undefined,
       link: Boolean(editor.getSelectedLinkUrl()),
       blockType: block.type as string,
       style,
@@ -73,7 +78,7 @@ function readState(editor: FolioEditor) {
 
 /**
  * Folio's always-visible formatting row for BlockNote documents: undo/redo,
- * paragraph style, B I U S, highlight, link, lists and quote on the left; the
+ * paragraph style, font, B I U S, highlight, link, lists and quote on the left; the
  * outline toggle, word readout (which also holds the word goal) and a ⋯ menu
  * with Export on the right. Buttons act on the editor's selection, so they
  * keep focus in the page (mousedown is prevented) and hand it back after.
@@ -97,19 +102,9 @@ export function EditorToolbar({
   onToggleOutline: () => void;
   onExport: (format: ExportFormat) => Promise<void>;
 }) {
-  const [, refresh] = useReducer((n: number) => n + 1, 0);
-  useEffect(() => {
-    const offChange = editor.onChange(refresh);
-    const offSelection = editor.onSelectionChange(refresh);
-    return () => {
-      offChange();
-      offSelection();
-    };
-  }, [editor]);
-
   const toolbarRef = useRef<HTMLDivElement>(null);
   const roving = useRovingToolbar(toolbarRef);
-  const state = readState(editor);
+  const state = useEditorState({ editor, selector: () => readState(editor) });
   const disabled = !editable || state === null;
 
   const run = (fn: () => void) => () => {
@@ -193,6 +188,48 @@ export function EditorToolbar({
           </option>
         )}
       </select>
+      <ToolbarMenu
+        label="Font"
+        trigger={
+          <>
+            <span className="w-28 truncate text-left">
+              {FONT_OPTIONS.find((f) => f.key === state?.font)?.label ?? "Document font"}
+            </span>
+            <span aria-hidden="true" className="ml-1 text-muted">▾</span>
+          </>
+        }
+        triggerClassName={`${BUTTON} border border-line`}
+        disabled={disabled}
+        returnFocus={() => editor.focus()}
+      >
+        {(done) => (
+          <>
+            <ToolbarMenuItem
+              icon={<span style={{ fontFamily: "var(--folio-prose-font)" }}>Aa</span>}
+              selected={!state?.font}
+              onPick={() => {
+                editor.removeStyles({ font: "" });
+                done();
+              }}
+            >
+              Document font
+            </ToolbarMenuItem>
+            {FONT_OPTIONS.map((f) => (
+              <ToolbarMenuItem
+                key={f.key}
+                icon={<span style={{ fontFamily: fontCssValue(f.key) }}>Aa</span>}
+                selected={f.key === state?.font}
+                onPick={() => {
+                  editor.addStyles({ font: f.key });
+                  done();
+                }}
+              >
+                {f.label}
+              </ToolbarMenuItem>
+            ))}
+          </>
+        )}
+      </ToolbarMenu>
       {divider}
       {button("Bold", <span aria-hidden="true" className="font-bold">B</span>, run(() => editor.toggleStyles({ bold: true })), state?.bold ?? false)}
       {button("Italic", <span aria-hidden="true" className="italic">I</span>, run(() => editor.toggleStyles({ italic: true })), state?.italic ?? false)}

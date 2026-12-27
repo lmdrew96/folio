@@ -1,6 +1,11 @@
 [
   {
-    "hash": "f9c858b",
+    "hash": "cb1f151",
+    "date": "2026-12-27",
+    "subject": "v0.84.4: close the font menu after picking and keep typing in the page"
+  },
+  {
+    "hash": "bdacc27",
     "date": "2026-12-27",
     "subject": "v0.84.3: stop heading sizes from multiplying"
   },
@@ -43,10 +48,5 @@
     "hash": "990c6d5",
     "date": "2026-12-12",
     "subject": "v0.82.0: import whole documents from Convex into the Cloudflare backend"
-  },
-  {
-    "hash": "86fc18a",
-    "date": "2026-12-12",
-    "subject": "v0.81.0: bring Cleo and Connect an AI over to the Cloudflare backend"
   }
 ]

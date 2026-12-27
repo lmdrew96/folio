@@ -10,8 +10,10 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
  * menu-button pattern; each caller keeps its own panel markup, this only
  * supplies the open state, the two refs, and the two keydown handlers to
  * attach (to the trigger `<button>` and the panel container respectively).
+ * Closing returns focus to the trigger, or runs `returnFocus` when given — the
+ * editor toolbar hands focus back to the page instead.
  */
-export function useDropdownMenu() {
+export function useDropdownMenu(returnFocus?: () => void) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -46,7 +48,8 @@ export function useDropdownMenu() {
 
   const close = () => {
     setOpen(false);
-    triggerRef.current?.focus();
+    if (returnFocus) returnFocus();
+    else triggerRef.current?.focus();
   };
 
   const onTriggerKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
