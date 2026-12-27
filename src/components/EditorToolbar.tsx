@@ -141,6 +141,8 @@ export function EditorToolbar({
   editable,
   wordCount,
   selectedWordCount,
+  findOpen,
+  onToggleFind,
   outlineOpen,
   onToggleOutline,
   onExport,
@@ -150,6 +152,8 @@ export function EditorToolbar({
   editable: boolean;
   wordCount: number;
   selectedWordCount: number;
+  findOpen: boolean;
+  onToggleFind: () => void;
   outlineOpen: boolean;
   onToggleOutline: () => void;
   onExport: (format: ExportFormat) => Promise<void>;
@@ -188,6 +192,31 @@ export function EditorToolbar({
       <span aria-hidden="true">{content}</span>
     </button>
   );
+
+  /** A button that shows or hides something beside the page. */
+  const panelButton = (label: string, short: string, open: boolean, toggle: () => void, done?: () => void) =>
+    done ? (
+      <ToolbarMenuItem
+        selected={open}
+        onPick={() => {
+          done();
+          toggle();
+        }}
+      >
+        {label}
+      </ToolbarMenuItem>
+    ) : (
+      <button
+        type="button"
+        aria-pressed={open}
+        title={label}
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={toggle}
+        className={`${BUTTON} border border-line px-3`}
+      >
+        {short}
+      </button>
+    );
 
   const tools: Tool[] = [
     {
@@ -278,7 +307,7 @@ export function EditorToolbar({
     {
       id: "size",
       group: 1,
-      rank: 8,
+      rank: 9,
       label: "Font size",
       trigger: (
         <>
@@ -340,7 +369,7 @@ export function EditorToolbar({
     {
       id: "color",
       group: 3,
-      rank: 10,
+      rank: 11,
       label: "Text color",
       trigger: (
         <span
@@ -367,7 +396,7 @@ export function EditorToolbar({
     {
       id: "highlight",
       group: 3,
-      rank: 11,
+      rank: 12,
       label: "Highlight",
       trigger: (
         <span
@@ -398,7 +427,7 @@ export function EditorToolbar({
     {
       id: "link",
       group: 4,
-      rank: 9,
+      rank: 10,
       label: state?.link ? "Edit link" : "Link",
       trigger: <span className="text-ink-blue">Link</span>,
       triggerClassName: state?.link ? "bg-chip" : undefined,
@@ -421,7 +450,7 @@ export function EditorToolbar({
     {
       id: "align",
       group: 5,
-      rank: 12,
+      rank: 13,
       label: "Align",
       trigger: (
         <>
@@ -461,7 +490,7 @@ export function EditorToolbar({
     {
       id: "indent",
       group: 5,
-      rank: 13,
+      rank: 14,
       label: "Indent",
       buttons: (done) => (
         <>
@@ -504,31 +533,18 @@ export function EditorToolbar({
         ]
       : []),
     {
+      id: "find",
+      group: 7,
+      rank: 8,
+      label: "Find & replace",
+      buttons: (done) => panelButton("Find & replace", "Find", findOpen, onToggleFind, done),
+    },
+    {
       id: "outline",
       group: 7,
       rank: 6,
       label: "Outline",
-      buttons: (done) =>
-        done ? (
-          <ToolbarMenuItem
-            selected={outlineOpen}
-            onPick={() => {
-              onToggleOutline();
-              done();
-            }}
-          >
-            Outline
-          </ToolbarMenuItem>
-        ) : (
-          <button
-            type="button"
-            aria-pressed={outlineOpen}
-            onClick={onToggleOutline}
-            className={`${BUTTON} border border-line px-3`}
-          >
-            Outline
-          </button>
-        ),
+      buttons: (done) => panelButton("Outline", "Outline", outlineOpen, onToggleOutline, done),
     },
     {
       id: "words",
@@ -567,7 +583,7 @@ export function EditorToolbar({
       )}
     </div>
   );
-  const LAST_LEFT_GROUP = 6; // outline and word count sit at the right end
+  const LAST_LEFT_GROUP = 6; // find, outline and word count sit at the right end
 
   return (
     // role="toolbar" is only honest alongside useRovingToolbar (one tab stop,

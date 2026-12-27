@@ -1,6 +1,11 @@
 [
   {
-    "hash": "a313b36",
+    "hash": "462eb44",
+    "date": "2026-12-27",
+    "subject": "v0.86.0: bring back find and replace"
+  },
+  {
+    "hash": "a006884",
     "date": "2026-12-27",
     "subject": "v0.85.0: put every editor tool in one toolbar"
   },
@@ -43,10 +48,5 @@
     "hash": "9abc436",
     "date": "2026-12-12",
     "subject": "v0.83.0: run Folio on its own Cloudflare backend instead of Convex"
-  },
-  {
-    "hash": "ff366a8",
-    "date": "2026-12-12",
-    "subject": "v0.82.1: record the preview import in the migration spec"
   }
 ]

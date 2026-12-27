@@ -31,6 +31,8 @@
   --folio-on-coral: #f6fafa;
   --folio-ink-blue: #2d5f86;
   --folio-highlight: rgba(240, 138, 110, 0.35);
+  --folio-find: rgba(255, 193, 87, 0.4);
+  --folio-find-active: rgba(255, 152, 0, 0.65);
 
   /* Attribution ticks. */
   --folio-attr-nae: var(--folio-coral); /* any human writer (Nae or a collaborator) */
@@ -373,6 +375,21 @@ html body .bn-container[data-color-scheme] {
    BlockNote block is a box with children, so pin the tick to its first line. */
 .folio-blocknote .ProseMirror .folio-attr::before {
   top: 0.35em;
+}
+
+/* Find & replace: every match tinted, the current one stronger. */
+.folio-find {
+  background: var(--folio-find);
+  border-radius: 2px;
+  scroll-margin-block: 6rem;
+}
+.folio-find-active {
+  background: var(--folio-find-active);
+}
+@media print {
+  .folio-find {
+    background: none;
+  }
 }
 
 @media print {

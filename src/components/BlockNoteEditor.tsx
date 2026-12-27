@@ -32,7 +32,9 @@ import {
   undoSelectionExtension,
   type BlockAttribution,
 } from "@/blocknote/extensions";
+import { findExtension } from "@/blocknote/find";
 import { BlockHandle } from "./BlockHandle";
+import { FindReplace } from "./FindReplace";
 import { countWords, EditorToolbar, OutlineRail, type OutlineHeading } from "./EditorToolbar";
 import { openRoomSocket, refetchLive, setPresence, useFolioQuery } from "@/lib/folioData";
 
@@ -76,7 +78,7 @@ export function BlockNoteEditor({ documentId }: { documentId: Id<"documents"> })
     withCollaboration({
       schema: folioSchema,
       dictionary: DICTIONARY,
-      extensions: [smartTypographyExtension, carryFormattingExtension, attributionExtension, undoSelectionExtension],
+      extensions: [smartTypographyExtension, carryFormattingExtension, attributionExtension, undoSelectionExtension, findExtension],
       collaboration: {
         fragment: ydoc.getXmlFragment(FRAGMENT),
         // No cursors are shared yet; the name is required.
@@ -287,6 +289,7 @@ export function BlockNoteEditor({ documentId }: { documentId: Id<"documents"> })
   }, [editor, rows]);
 
   // ---- toolbar: word count + outline ----
+  const [findOpen, setFindOpen] = useState(false);
   const [outlineOpen, setOutlineOpen] = useState(() => {
     try {
       return localStorage.getItem(OUTLINE_KEY) !== "0";
@@ -343,6 +346,8 @@ export function BlockNoteEditor({ documentId }: { documentId: Id<"documents"> })
         editable
         wordCount={wordCount}
         selectedWordCount={selectedWordCount}
+        findOpen={findOpen}
+        onToggleFind={() => setFindOpen((open) => !open)}
         outlineOpen={outlineOpen}
         onToggleOutline={toggleOutline}
         onExport={(format: ExportFormat) => {
@@ -350,6 +355,7 @@ export function BlockNoteEditor({ documentId }: { documentId: Id<"documents"> })
           return exportBlockNote(toTipTapDoc(blocks), editor.blocksToHTMLLossy(), meta?.title || "Untitled", format);
         }}
       />
+      <FindReplace editor={editor} open={findOpen} onOpenChange={setFindOpen} />
       {/* The outer div only scrolls. The inner one is at least a view tall and
           grows with the text, so the sheet (flex-1) reaches the bottom of the
           view when the text is short and grows with it when it's long. (Laying
