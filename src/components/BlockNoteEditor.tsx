@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useAuth } from "@clerk/nextjs";
 import { useTheme } from "next-themes";
 import * as Y from "yjs";
@@ -35,7 +36,8 @@ import {
 import { findExtension } from "@/blocknote/find";
 import { BlockHandle } from "./BlockHandle";
 import { FindReplace } from "./FindReplace";
-import { countWords, EditorToolbar, OutlineRail, type OutlineHeading } from "./EditorToolbar";
+import { countWords, EditorToolbar } from "./EditorToolbar";
+import { OutlinePanel, OutlineRail, type OutlineHeading } from "./Outline";
 import { openRoomSocket, refetchLive, setPresence, useFolioQuery } from "@/lib/folioData";
 
 /** Where BlockNote keeps the document inside its Y.Doc. */
@@ -44,6 +46,8 @@ const FRAGMENT = "blocknote";
 const EXTRACT_DEBOUNCE_MS = 1000;
 /** Longest the update toast waits for edits to finish saving. */
 const SAVE_WAIT_MS = 30_000;
+/** Narrowest the editor can be and still fit the outline beside the page. */
+const RAIL_MIN_WIDTH = 768;
 /** Whether the outline rail beside the page is shown (per device). */
 const OUTLINE_KEY = "folio:outline:visible";
 
@@ -297,7 +301,29 @@ export function BlockNoteEditor({ documentId }: { documentId: Id<"documents"> })
       return true;
     }
   });
-  const toggleOutline = () =>
+  // Without room beside the page the outline is a panel over it, closed until
+  // asked for; the remembered setting is only about the rail.
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [roomForRail, setRoomForRail] = useState(true);
+  const [outlinePanelOpen, setOutlinePanelOpen] = useState(false);
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const observer = new ResizeObserver(() => {
+      const room = root.clientWidth >= RAIL_MIN_WIDTH;
+      flushSync(() => {
+        setRoomForRail(room);
+        if (room) setOutlinePanelOpen(false);
+      });
+    });
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, []);
+  const toggleOutline = () => {
+    if (!roomForRail) {
+      setOutlinePanelOpen((open) => !open);
+      return;
+    }
     setOutlineOpen((prev) => {
       try {
         localStorage.setItem(OUTLINE_KEY, prev ? "0" : "1");
@@ -306,6 +332,7 @@ export function BlockNoteEditor({ documentId }: { documentId: Id<"documents"> })
       }
       return !prev;
     });
+  };
   const all = useMemo(() => flatten(liveBlocks), [liveBlocks]);
   const wordCount = useMemo(() => all.reduce((n, b) => n + countWords(blockPlainText(b)), 0), [all]);
   const headings = useMemo<OutlineHeading[]>(
@@ -339,7 +366,7 @@ export function BlockNoteEditor({ documentId }: { documentId: Id<"documents"> })
   if (openError) return <p className="px-6 py-10 text-muted">{openError}</p>;
 
   return (
-    <div className="folio-blocknote relative flex min-h-0 flex-1 flex-col">
+    <div ref={rootRef} className="folio-blocknote relative flex min-h-0 flex-1 flex-col">
       <EditorToolbar
         editor={editor}
         documentId={documentId}
@@ -348,7 +375,7 @@ export function BlockNoteEditor({ documentId }: { documentId: Id<"documents"> })
         selectedWordCount={selectedWordCount}
         findOpen={findOpen}
         onToggleFind={() => setFindOpen((open) => !open)}
-        outlineOpen={outlineOpen}
+        outlineOpen={roomForRail ? outlineOpen : outlinePanelOpen}
         onToggleOutline={toggleOutline}
         onExport={(format: ExportFormat) => {
           const blocks = editor.document as unknown as BnBlock[];
@@ -356,33 +383,48 @@ export function BlockNoteEditor({ documentId }: { documentId: Id<"documents"> })
         }}
       />
       <FindReplace editor={editor} open={findOpen} onOpenChange={setFindOpen} />
-      {/* The outer div only scrolls. The inner one is at least a view tall and
-          grows with the text, so the sheet (flex-1) reaches the bottom of the
-          view when the text is short and grows with it when it's long. (Laying
-          out the scroller itself as a row capped the sheet at one view's height:
-          a row stretches its items to the scroller's height, not the text's.)
-          The outline rail sits beside the sheet on wider screens, above it on a
-          phone. */}
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="flex min-h-full flex-col gap-6 pt-6 sm:pt-10 md:flex-row md:px-6">
-          {outlineOpen && <OutlineRail headings={headings} onJump={jumpTo} />}
-          <div
-            className="folio-paper mx-auto mb-6 w-full max-w-3xl flex-1 cursor-text sm:mb-10"
-            style={{ "--folio-prose-font": fontCssValue(meta?.fontFamily) } as React.CSSProperties}
-            onMouseDown={focusEndOnBlankPaper}
-          >
-            <BlockNoteView
-              editor={editor}
-              editable={opened}
-              theme={resolvedTheme === "dark" ? "dark" : "light"}
-              formattingToolbar={false}
-              slashMenu={false}
-              sideMenu={false}
+      {/* The scroller only scrolls. The row inside it is at least a view tall and
+          grows with the text, so the sheet stretched along it reaches the bottom
+          of the view when the text is short and grows with it when it's long.
+          (Laying out the scroller itself as a row capped the sheet at one view's
+          height: a row stretches its items to the scroller's height, not the
+          text's.) The outline sits beside the sheet, or over it when there's no
+          room. */}
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className={`flex min-h-full gap-6 pt-6 sm:pt-10 ${roomForRail ? "px-6" : ""}`}>
+            {roomForRail && outlineOpen && <OutlineRail headings={headings} onJump={jumpTo} />}
+            <div
+              className="folio-paper mx-auto mb-6 w-full min-w-0 max-w-3xl flex-1 cursor-text sm:mb-10"
+              style={{ "--folio-prose-font": fontCssValue(meta?.fontFamily) } as React.CSSProperties}
+              onMouseDown={focusEndOnBlankPaper}
             >
-              <BlockHandle />
-            </BlockNoteView>
+              <BlockNoteView
+                editor={editor}
+                editable={opened}
+                theme={resolvedTheme === "dark" ? "dark" : "light"}
+                formattingToolbar={false}
+                slashMenu={false}
+                sideMenu={false}
+              >
+                <BlockHandle />
+              </BlockNoteView>
+            </div>
           </div>
         </div>
+        {outlinePanelOpen && (
+          <OutlinePanel
+            headings={headings}
+            onJump={(id) => {
+              setOutlinePanelOpen(false);
+              jumpTo(id);
+            }}
+            onClose={(hadFocus) => {
+              setOutlinePanelOpen(false);
+              if (hadFocus) editor.focus();
+            }}
+          />
+        )}
       </div>
       {/* A quiet pill when edits aren't reaching the server. */}
       <div

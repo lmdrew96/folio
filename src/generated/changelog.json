@@ -1,6 +1,11 @@
 [
   {
-    "hash": "4ce664b",
+    "hash": "9a842a9",
+    "date": "2026-12-27",
+    "subject": "v0.86.4: open the outline over the page when there's no room beside it"
+  },
+  {
+    "hash": "906eb9e",
     "date": "2026-12-27",
     "subject": "v0.86.3: let typing a title replace \"Untitled\""
   },
@@ -43,10 +48,5 @@
     "hash": "e58521f",
     "date": "2026-12-26",
     "subject": "v0.84.1: keep font and formatting when Enter starts a new paragraph"
-  },
-  {
-    "hash": "9755a2c",
-    "date": "2026-12-12",
-    "subject": "v0.84.0: add a Settings dialog where you tell Cleo how to know you"
   }
 ]

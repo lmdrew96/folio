@@ -61,8 +61,6 @@ const LISTS: { type: LineType; label: string; icon: string }[] = [
 const MEDIA_LABELS: Record<MediaType, string> = { image: "Image", video: "Video", audio: "Audio", file: "File" };
 const isMedia = (type: string): type is MediaType => type in MEDIA_LABELS;
 
-export type OutlineHeading = { nodeId: string; level: number; text: string };
-
 export const countWords = (text: string): number => {
   const trimmed = text.trim();
   return trimmed.length === 0 ? 0 : trimmed.split(/\s+/).length;
@@ -912,39 +910,6 @@ function useWordReadout(documentId: Id<"documents">, wordCount: number, selected
       />
     ),
   };
-}
-
-/** The outline rail beside the page: the document's headings, to jump to. */
-export function OutlineRail({
-  headings,
-  onJump,
-}: {
-  headings: OutlineHeading[];
-  onJump: (id: string) => void;
-}) {
-  return (
-    <nav
-      aria-label="Outline"
-      className="flex w-full shrink-0 flex-col gap-1 px-4 text-sm md:sticky md:px-0 md:top-10 md:w-52 md:self-start print:hidden"
-    >
-      <span className="mb-1 font-serif text-lg text-muted">Outline</span>
-      {headings.length === 0 ? (
-        <p className="text-sm text-muted">Headings you add show up here.</p>
-      ) : (
-        headings.map((h) => (
-          <button
-            key={h.nodeId}
-            type="button"
-            onClick={() => onJump(h.nodeId)}
-            style={{ paddingLeft: `${(h.level - 1) * 12 + 10}px` }}
-            className="block min-h-9 w-full truncate rounded-md pr-2 text-left text-muted transition hover:bg-chip hover:text-foreground"
-          >
-            {h.text || "Untitled heading"}
-          </button>
-        ))
-      )}
-    </nav>
-  );
 }
 
 /** The ⋯ menu at the right end of the toolbar: the tools that didn't fit in the
