@@ -12,6 +12,7 @@ import {
   strOrNull,
   type Ctx,
 } from "../http";
+import { MAX_IMAGE_BYTES, TOO_LARGE } from "../images";
 import { ownFolder } from "./folders";
 import { rememberFriend } from "./friends";
 
@@ -21,8 +22,6 @@ import { rememberFriend } from "./friends";
  * documents is in ../purge.ts.
  * Responses use `_id` and leave out unset fields.
  */
-
-const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 
 const imagePrefix = (documentId: string): string => `applications/${documentId}/`;
 const imageUrl = (documentId: string): string => `/documents/${documentId}/application/image`;
@@ -252,7 +251,7 @@ export const uploadApplicationImage = async (
   if (!contentType.startsWith("image/")) throw badRequest("Upload an image");
   const bytes = await request.arrayBuffer();
   if (bytes.byteLength === 0) throw badRequest("The image is empty");
-  if (bytes.byteLength > MAX_IMAGE_BYTES) throw badRequest("Images can be up to 10 MB");
+  if (bytes.byteLength > MAX_IMAGE_BYTES) throw badRequest(TOO_LARGE);
 
   const imageKey = imagePrefix(documentId) + crypto.randomUUID();
   await ctx.files.put(imageKey, bytes, { httpMetadata: { contentType } });

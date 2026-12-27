@@ -17,6 +17,7 @@ import {
   uploadApplicationImage,
 } from "./api/documents";
 import { createFolder, deleteFolder, listFolders, updateFolder } from "./api/folders";
+import { getImage, uploadImage } from "./api/images";
 import {
   createReviewSheet,
   ensureVisited,
@@ -71,6 +72,8 @@ export const ROUTES: Route[] = [
   route("DELETE", "/documents/:id/application", (ctx, _req, [id]) => clearApplication(ctx, id)),
   route("GET", "/documents/:id/application/image", (ctx, _req, [id]) => getApplicationImage(ctx, id)),
   route("PUT", "/documents/:id/application/image", (ctx, req, [id]) => uploadApplicationImage(ctx, req, id)),
+  route("PUT", "/documents/:id/images", (ctx, req, [id]) => uploadImage(ctx, req, id)),
+  route("GET", "/documents/:id/images/:id", (ctx, _req, [id, imageId]) => getImage(ctx, id, imageId)),
   route("GET", "/documents/:id/shares", (ctx, _req, [id]) => listCollaborators(ctx, id)),
   route("POST", "/documents/:id/shares", (ctx, req, [id]) => inviteToDocument(ctx, req, id)),
   route("DELETE", "/documents/:id/shares/:id", (ctx, _req, [id, shareId]) => revokeShare(ctx, id, shareId)),

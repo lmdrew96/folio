@@ -383,6 +383,15 @@ html body .bn-container[data-color-scheme] {
   border-radius: 2px;
   scroll-margin-block: 6rem;
 }
+/* An image on its way up (ImageUploads.tsx). */
+.folio-upload-progress {
+  display: block;
+  width: 100%;
+  height: 4px;
+  margin-top: 6px;
+  accent-color: var(--foreground);
+}
+
 .folio-find-active {
   background: var(--folio-find-active);
 }

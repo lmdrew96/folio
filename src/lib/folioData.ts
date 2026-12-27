@@ -43,12 +43,15 @@ class FolioApiError extends Error {
 
 type ClerkGlobal = { session?: { getToken: () => Promise<string | null> } | null };
 
+const freshToken = async (): Promise<string | null> =>
+  (await (window as { Clerk?: ClerkGlobal }).Clerk?.session?.getToken()) ?? null;
+
 /** fetch from folio-api. The session cookie lasts about a minute and can be
  *  stale when a sleeping laptop wakes, so a 401 is tried again with a new token. */
 const send = async (path: string, init: RequestInit): Promise<Response> => {
   const res = await fetch(BASE + path, init);
   if (res.status !== 401) return res;
-  const token = await (window as { Clerk?: ClerkGlobal }).Clerk?.session?.getToken();
+  const token = await freshToken();
   if (!token) return res;
   const headers = new Headers(init.headers);
   headers.set("Authorization", `Bearer ${token}`);
@@ -265,6 +268,52 @@ export function useFolioMutation<N extends MutationName>(name: N): Mutations[N] 
     [name],
   ) as Mutations[N];
 }
+
+/** Send an image into a document's text; `onProgress` gets 0 to 1. Returns the
+ *  address the text keeps. XMLHttpRequest, because fetch can't report progress. */
+export const uploadImage = async (
+  documentId: DocId,
+  image: File,
+  onProgress: (sent: number) => void,
+  signal: AbortSignal,
+): Promise<string> => {
+  const put = (token?: string) =>
+    new Promise<{ status: number; body: string }>((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("PUT", `${BASE}${doc({ documentId })}/images`);
+      xhr.setRequestHeader("Content-Type", image.type);
+      if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+      xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
+      xhr.onload = () => resolve({ status: xhr.status, body: xhr.responseText });
+      xhr.onerror = () => reject(new Error("Couldn't upload. Check your connection"));
+      xhr.onabort = () => reject(new DOMException("Upload stopped", "AbortError"));
+      signal.addEventListener("abort", () => xhr.abort(), { once: true });
+      xhr.send(image);
+    });
+  let res = await put();
+  if (res.status === 401) {
+    const token = await freshToken();
+    if (token) res = await put(token);
+  }
+  let data: { url?: string; error?: string } = {};
+  try {
+    data = JSON.parse(res.body) as typeof data;
+  } catch {
+    // An error page rather than an answer; the status says enough.
+  }
+  if (!data.url) throw new Error(data.error ?? `Upload failed (${res.status})`);
+  return BASE + data.url;
+};
+
+/** Whether an image in the text is one of Folio's own, not embedded by address. */
+export const isUploadedImage = (url: string): boolean => /^\/api\/folio\/documents\/[^/]+\/images\/[\w-]+$/.test(url);
+
+/** An uploaded image's bytes. */
+export const fetchImage = async (url: string): Promise<Blob> => {
+  const res = await send(url.slice(BASE.length), {});
+  if (!res.ok) throw new Error(`Image not available (${res.status})`);
+  return res.blob();
+};
 
 /** Uploads an application screenshot and returns the key setApplication takes. */
 export const uploadApplicationImage = async (documentId: DocId, image: File): Promise<string> => {

@@ -25,6 +25,8 @@ import {
   updateDocument,
   uploadApplicationImage,
 } from "./api/documents";
+import { getImage, uploadImage } from "./api/images";
+import { MAX_IMAGE_BYTES } from "./images";
 
 let db: D1Database;
 let raw: DatabaseSync;
@@ -247,6 +249,40 @@ describe("application", () => {
     await clearApplication(as("me"), "essay");
     expect(objects.has(second)).toBe(false);
     expect(await read(getApplication(as("me"), "essay"))).toBeNull();
+  });
+});
+
+describe("pictures in the text", () => {
+  beforeEach(() => {
+    insertDoc("essay", "me");
+    insertDoc("other", "me");
+    share("essay", "ed@example.test", "ed", true);
+  });
+
+  const upload = (userId: string, documentId: string, type = "image/png", size = 3): Promise<Response> =>
+    uploadImage(
+      as(userId),
+      new Request("https://api.test/x", { method: "PUT", headers: { "Content-Type": type }, body: new Uint8Array(size) }),
+      documentId,
+    );
+
+  it("serves an uploaded picture to everyone on the document and nobody else", async () => {
+    const { url } = await read<{ url: string }>(upload("ed", "essay"));
+    const imageId = /^\/documents\/essay\/images\/([\w-]+)$/.exec(url)![1];
+    const image = await getImage(as("me"), "essay", imageId);
+    expect(image.headers.get("Content-Type")).toBe("image/png");
+    expect((await image.arrayBuffer()).byteLength).toBe(3);
+    expect(await statusOf(getImage(as("stranger"), "essay", imageId))).toBe(404);
+    // Not through another document either.
+    expect(await statusOf(getImage(as("me"), "other", imageId))).toBe(404);
+  });
+
+  it("refuses strangers, other kinds of file, empty files and oversized ones", async () => {
+    expect(await statusOf(upload("stranger", "essay"))).toBe(404);
+    expect(await statusOf(upload("me", "essay", "image/svg+xml"))).toBe(400);
+    expect(await statusOf(upload("me", "essay", "image/png", 0))).toBe(400);
+    expect(await statusOf(upload("me", "essay", "image/png", MAX_IMAGE_BYTES + 1))).toBe(400);
+    expect(objects.size).toBe(0);
   });
 });
 

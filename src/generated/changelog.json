@@ -1,6 +1,11 @@
 [
   {
-    "hash": "84f80cb",
+    "hash": "b16352f",
+    "date": "2026-12-27",
+    "subject": "v0.87.0: add images from your device"
+  },
+  {
+    "hash": "7f7afd3",
     "date": "2026-12-27",
     "subject": "v0.86.5: keep color, font and size when pasting"
   },
@@ -43,10 +48,5 @@
     "hash": "bdacc27",
     "date": "2026-12-27",
     "subject": "v0.84.3: stop heading sizes from multiplying"
-  },
-  {
-    "hash": "7097b0f",
-    "date": "2026-12-27",
-    "subject": "v0.84.2: remove the Convex import script and endpoint"
   }
 ]

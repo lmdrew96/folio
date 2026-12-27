@@ -396,11 +396,14 @@ describe("live routes", () => {
     insertDoc("recent", "ana", 1, 2 * DAY);
     raw.exec("UPDATE documents SET application_image_key = 'shot' WHERE id = 'gone'");
     objects.set("shot", {});
+    objects.set("images/gone/a", {});
+    objects.set("images/gone/b", {});
+    objects.set("images/recent/a", {});
     save("gone", ana, [para("a", "bye")], 1);
     save("recent", ana, [para("a", "hi")], 1);
     expect(await purgeDeletedDocuments({ db, files, rooms: rooms.rooms }, 1000 + 30 * DAY)).toBe(1);
     expect(raw.prepare("SELECT id FROM documents").all()).toEqual([{ id: "recent" }]);
-    expect(objects.size).toBe(0);
+    expect([...objects.keys()]).toEqual(["images/recent/a"]);
     const tables = (id: string) => rooms.at(id).storage.raw.prepare("SELECT name FROM sqlite_master").all().length;
     expect([tables("gone"), tables("recent") > 0]).toEqual([0, true]);
   });

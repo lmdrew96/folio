@@ -164,6 +164,20 @@ export function blockToPM(block: BnBlock, listDepth: number): PMNode {
   }
 }
 
+/** An image with its address, for the exports that can show one. Its text is
+ *  what blockToPM gives, for those that can't. Rows never hold this. */
+const imageToPM = (b: BnBlock): PMNode => ({
+  ...blockToPM(b, 0),
+  type: "image",
+  attrs: {
+    src: b.props.url,
+    alt: b.props.name || "",
+    caption: b.props.caption || "",
+    width: b.props.previewWidth,
+    textAlign: b.props.textAlignment,
+  },
+});
+
 /** The whole document → one row per block, nested ones included, in reading
  *  order. A row's id is the BlockNote block id. */
 export function toRows(blocks: BnBlock[]): ReconcileBlock[] {
@@ -376,7 +390,8 @@ export function toTipTapDoc(blocks: BnBlock[]): PMNode {
       const listType = LIST_TYPES[b.type];
       if (!listType) {
         open = null;
-        out.push(blockToPM(b, 0), ...convert(b.children ?? []));
+        const shown = b.type === "image" && b.props.url && b.props.showPreview !== false;
+        out.push(shown ? imageToPM(b) : blockToPM(b, 0), ...convert(b.children ?? []));
         continue;
       }
       if (open?.type !== listType) {

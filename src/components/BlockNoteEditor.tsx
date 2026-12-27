@@ -39,7 +39,11 @@ import { BlockHandle } from "./BlockHandle";
 import { FindReplace } from "./FindReplace";
 import { countWords, EditorToolbar } from "./EditorToolbar";
 import { OutlinePanel, OutlineRail, type OutlineHeading } from "./Outline";
-import { openRoomSocket, refetchLive, setPresence, useFolioQuery } from "@/lib/folioData";
+import { createImageUploads } from "@/lib/imageUploads";
+import { filesIn, placeAtCursor, placeAtPoint } from "@/blocknote/images";
+import type { FolioEditor } from "@/blocknote/commands";
+import { ImageUploadsContext, ImageUploadsTray, MediaPanelController } from "./ImageUploads";
+import { fetchImage, isUploadedImage, openRoomSocket, refetchLive, setPresence, useFolioQuery } from "@/lib/folioData";
 
 /** Where BlockNote keeps the document inside its Y.Doc. */
 const FRAGMENT = "blocknote";
@@ -62,6 +66,26 @@ const DICTIONARY = {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/** Uploaded pictures as addresses the page can show, kept until it's left.
+ *  Fetched like everything else, so one that arrives after the laptop slept
+ *  isn't refused for a stale session, as a plain <img> would be. */
+const shown = new Map<string, Promise<string>>();
+const resolveFileUrl = async (url: string): Promise<string> => {
+  if (!isUploadedImage(url)) return url;
+  let address = shown.get(url);
+  if (!address) {
+    address = fetchImage(url).then(URL.createObjectURL);
+    shown.set(url, address);
+  }
+  try {
+    return await address;
+  } catch (e) {
+    shown.delete(url);
+    console.error("Folio: couldn't load an image", e);
+    return url;
+  }
+};
+
 /**
  * A document edited in BlockNote. Its Y.Doc lives in the document's DocRoom
  * (workers/folio-api), synced on the page by src/lib/roomSync.ts.
@@ -79,11 +103,19 @@ export function BlockNoteEditor({ documentId }: { documentId: Id<"documents"> })
   const meta = useFolioQuery("documents:get", { documentId });
 
   const [ydoc] = useState(() => new Y.Doc());
+  const [uploads] = useState(() => createImageUploads(documentId));
   const editor = useCreateBlockNote(
     withCollaboration({
       schema: folioSchema,
       dictionary: DICTIONARY,
-      pasteHandler,
+      resolveFileUrl,
+      pasteHandler: (context) => {
+        const files = filesIn(context.event.clipboardData);
+        if (files.length === 0) return pasteHandler(context);
+        const target = context.editor as unknown as FolioEditor;
+        uploads.add(target, files, placeAtCursor(target));
+        return true;
+      },
       extensions: [smartTypographyExtension, carryFormattingExtension, attributionExtension, undoSelectionExtension, findExtension],
       collaboration: {
         fragment: ydoc.getXmlFragment(FRAGMENT),
@@ -93,6 +125,8 @@ export function BlockNoteEditor({ documentId }: { documentId: Id<"documents"> })
     }),
     [ydoc],
   );
+
+  useEffect(() => () => uploads.stop(), [uploads]);
 
   // y-prosemirror destroys its undo manager when the editor view unmounts,
   // but the editor keeps the dead one — so a remount (StrictMode does one in
@@ -244,23 +278,26 @@ export function BlockNoteEditor({ documentId }: { documentId: Id<"documents"> })
   // Closing or reloading the tab can't wait for a save, so it asks instead.
   useEffect(() => {
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (!unpushed.current && connectionRef.current !== "degraded" && connectionRef.current !== "failed") return;
+      if (!unpushed.current && !uploads.unfinished() && connectionRef.current !== "degraded" && connectionRef.current !== "failed") return;
       e.preventDefault();
       e.returnValue = ""; // some browsers still require this to show the prompt
     };
     window.addEventListener("beforeunload", onBeforeUnload);
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
-  }, []);
+  }, [uploads]);
 
   // The update toast flushes through here before reloading.
   useEffect(
     () =>
       registerPendingSaveFlush(async () => {
+        // A picture still going up lands in the text first.
+        await Promise.race([uploads.settled(), sleep(SAVE_WAIT_MS)]);
+        if (uploads.unfinished()) return false;
         clearTimeout(extractTimer.current);
         const [saved] = await Promise.all([waitUntilSaved(), extract()]);
         return saved && connectionRef.current !== "degraded" && connectionRef.current !== "failed";
       }),
-    [extract, waitUntilSaved],
+    [extract, uploads, waitUntilSaved],
   );
 
   useEffect(
@@ -365,10 +402,25 @@ export function BlockNoteEditor({ documentId }: { documentId: Id<"documents"> })
     editor.focus();
   };
 
+  // Files dropped anywhere around the page go in it, rather than replacing
+  // Folio with the picture. Runs after BlockNote, which leaves files alone.
+  const hasFiles = (e: React.DragEvent) => e.dataTransfer.types.includes("Files");
+  const dropFiles = (e: React.DragEvent) => {
+    if (e.defaultPrevented || !hasFiles(e)) return;
+    e.preventDefault();
+    const files = filesIn(e.dataTransfer);
+    if (opened && files.length) uploads.add(editor, files, placeAtPoint(editor, e.clientX, e.clientY));
+  };
+
   if (openError) return <p className="px-6 py-10 text-muted">{openError}</p>;
 
   return (
-    <div ref={rootRef} className="folio-blocknote relative flex min-h-0 flex-1 flex-col">
+    <div
+      ref={rootRef}
+      className="folio-blocknote relative flex min-h-0 flex-1 flex-col"
+      onDragOver={(e) => hasFiles(e) && e.preventDefault()}
+      onDrop={dropFiles}
+    >
       <EditorToolbar
         editor={editor}
         documentId={documentId}
@@ -408,8 +460,12 @@ export function BlockNoteEditor({ documentId }: { documentId: Id<"documents"> })
                 formattingToolbar={false}
                 slashMenu={false}
                 sideMenu={false}
+                filePanel={false}
               >
                 <BlockHandle />
+                <ImageUploadsContext value={uploads}>
+                  <MediaPanelController />
+                </ImageUploadsContext>
               </BlockNoteView>
             </div>
           </div>
@@ -428,6 +484,7 @@ export function BlockNoteEditor({ documentId }: { documentId: Id<"documents"> })
           />
         )}
       </div>
+      <ImageUploadsTray uploads={uploads} />
       {/* A quiet pill when edits aren't reaching the server. */}
       <div
         className={`absolute bottom-5 left-1/2 z-20 flex print:hidden -translate-x-1/2 items-center gap-2 rounded-full border border-[var(--folio-paper-edge)] bg-[var(--folio-paper)] px-3 py-1 text-xs text-foreground shadow-sm transition-opacity duration-200 ${

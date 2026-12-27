@@ -1,5 +1,5 @@
 import { BODY_FONT_SIZE_PX, cssLengthToPx } from "./cssUnits";
-
+import { fullAddress, withImagesInside, wordImage, type WordImage } from "./exportImages";
 
 export type ExportFormat = "pdf" | "docx" | "md" | "rtf" | "html" | "txt";
 
@@ -203,6 +203,11 @@ function mdBlocks(nodes: Node[] | undefined, depth = 0): string[] {
       case "table":
         out.push(mdTable(node));
         break;
+      case "image": {
+        const src = fullAddress(String(node.attrs?.src));
+        out.push(`![${mdEscape(String(node.attrs?.caption || node.attrs?.alt || ""))}](<${src}>)`);
+        break;
+      }
       case "footnote":
         // "[1] …", not "1. …" — a leading "1. " would parse as an ordered list.
         out.push(
@@ -320,6 +325,8 @@ function rtfList(list: Node): string {
     for (const nested of item.content ?? []) {
       if (nested.type === "bulletList" || nested.type === "orderedList") {
         out += rtfList(nested);
+      } else if (nested.type === "image") {
+        out += "\\pard\\li720\\sa120 " + rtfInline(nested.content) + "\\par\n";
       }
     }
   });
@@ -444,6 +451,9 @@ export const standaloneHtml = (title: string, bodyHtml: string) =>
   .folio-footnote { font-size: .85em; color: #444; }
   .folio-footnote.first { margin-top: 2rem; padding-top: .75rem; border-top: 1px solid #ccc; }
   a { color: inherit; }
+  img { max-width: 100%; height: auto; }
+  figure { margin: 1.25rem 0; }
+  figcaption { font-size: .85em; color: #444; }
 </style>
 </head>
 <body>
@@ -453,6 +463,9 @@ ${bodyHtml}
 `;
 
 // ── Word (.docx) — docx is dynamically imported so it never enters the main bundle ─
+
+/** Text width of the page docx makes (A4 or Letter, 1in margins), in 96dpi px. */
+const WORD_PAGE_PX = 600;
 
 async function toDocxBlob(doc: Node, title: string): Promise<Blob> {
   const {
@@ -464,11 +477,22 @@ async function toDocxBlob(doc: Node, title: string): Promise<Blob> {
     AlignmentType,
     BorderStyle,
     ExternalHyperlink,
+    ImageRun,
     Table,
     TableRow,
     TableCell,
     WidthType,
   } = await import("docx");
+
+  // Fetched up front, because building the file below isn't async.
+  const images = new Map<Node, WordImage | null>();
+  const collect = (node: Node): Node[] => (node.type === "image" ? [node] : (node.content ?? []).flatMap(collect));
+  await Promise.all(
+    collect(doc).map(async (node) => {
+      const width = typeof node.attrs?.width === "number" ? node.attrs.width : undefined;
+      images.set(node, await wordImage(String(node.attrs?.src), width, WORD_PAGE_PX));
+    }),
+  );
 
   type Run = InstanceType<typeof TextRun> | InstanceType<typeof ExternalHyperlink>;
 
@@ -521,6 +545,30 @@ async function toDocxBlob(doc: Node, title: string): Promise<Blob> {
 
   type Para = InstanceType<typeof Paragraph>;
 
+  /** The image with its caption under it, or a link where it can't be had. */
+  const imageToParas = (node: Node): Para[] => {
+    const image = images.get(node);
+    const alignment = alignOf(node.attrs?.textAlign);
+    if (!image) {
+      const link = fullAddress(String(node.attrs?.src));
+      const text = textOf(node) || link;
+      const children = [new ExternalHyperlink({ link, children: [new TextRun({ text, style: "Hyperlink" })] })];
+      return [new Paragraph({ alignment, children })];
+    }
+    const { type, data, width, height } = image;
+    const alt = String(node.attrs?.alt || node.attrs?.caption || "Image");
+    const caption = String(node.attrs?.caption || "");
+    return [
+      new Paragraph({
+        alignment,
+        children: [
+          new ImageRun({ type, data, transformation: { width, height }, altText: { name: alt, title: alt, description: alt } }),
+        ],
+      }),
+      ...(caption ? [new Paragraph({ alignment, children: [new TextRun({ text: caption, italics: true })] })] : []),
+    ];
+  };
+
   const listToParas = (list: Node, level: number): Para[] => {
     const ordered = list.type === "orderedList";
     const start = typeof list.attrs?.start === "number" ? list.attrs.start : 1;
@@ -542,6 +590,8 @@ async function toDocxBlob(doc: Node, title: string): Promise<Blob> {
       for (const nested of item.content ?? []) {
         if (nested.type === "bulletList" || nested.type === "orderedList") {
           out.push(...listToParas(nested, level + 1));
+        } else if (nested.type === "image") {
+          out.push(...imageToParas(nested));
         }
       }
     });
@@ -656,6 +706,8 @@ async function toDocxBlob(doc: Node, title: string): Promise<Blob> {
         ];
       case "table":
         return [tableToDocx(node)];
+      case "image":
+        return imageToParas(node);
       case "footnote":
         return [
           new Paragraph({
@@ -740,7 +792,7 @@ export async function exportBlockNote(
       download(txtBlocks(doc.content).join("\n\n").trim() + "\n", `${base}.txt`, "text/plain;charset=utf-8");
       return;
     case "html":
-      download(standaloneHtml(title, bodyHtml), `${base}.html`, "text/html;charset=utf-8");
+      download(standaloneHtml(title, await withImagesInside(bodyHtml)), `${base}.html`, "text/html;charset=utf-8");
       return;
     case "md":
       download(toMarkdown(doc), `${base}.md`, "text/markdown;charset=utf-8");

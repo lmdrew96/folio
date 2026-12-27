@@ -75,7 +75,7 @@ export const fakeD1 = (): { db: D1Database; raw: DatabaseSync } => {
 
 type StoredObject = { bytes: Uint8Array; contentType?: string };
 
-/** An in-memory R2 bucket: put, head, get, delete. */
+/** An in-memory R2 bucket: put, head, get, list, delete. */
 export const fakeR2 = (): { files: R2Bucket; objects: Map<string, StoredObject> } => {
   const objects = new Map<string, StoredObject>();
   const files = {
@@ -91,8 +91,12 @@ export const fakeR2 = (): { files: R2Bucket; objects: Map<string, StoredObject> 
       if (!object) return null;
       return { body: new Blob([object.bytes]).stream(), httpMetadata: { contentType: object.contentType } };
     },
-    async delete(key: string) {
-      objects.delete(key);
+    async list({ prefix }: { prefix: string }) {
+      const keys = [...objects.keys()].filter((key) => key.startsWith(prefix));
+      return { objects: keys.map((key) => ({ key })), truncated: false };
+    },
+    async delete(keys: string | string[]) {
+      for (const key of [keys].flat()) objects.delete(key);
     },
   };
   return { files: files as unknown as R2Bucket, objects };

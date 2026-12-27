@@ -43,6 +43,8 @@ const forward = async (request: NextRequest, ctx: { params: Promise<{ path: stri
       headers: {
         "Content-Type": upstream.headers.get("Content-Type") ?? "application/json",
         "Cache-Control": upstream.headers.get("Cache-Control") ?? "no-store",
+        // Uploaded files are only ever what their type says they are.
+        "X-Content-Type-Options": "nosniff",
       },
     });
   } catch (e) {
